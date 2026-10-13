@@ -411,11 +411,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796681824,
-        "narHash": "sha256-6bAajBJmFnj3MaD9QYD+mI8+/+35kEBuV4KbbhqESkI=",
+        "lastModified": 1797257259,
+        "narHash": "sha256-GzEZ/mc6cqnZycYg7dadMZPeCxSfdPY871PXlR1lkmU=",
         "owner": "tiiuae",
         "repo": "ghafpkgs",
-        "rev": "299167da2fc2454d30c94118b0341650d79d4264",
+        "rev": "463aa8da67b3604331f09d27bb701e6751bf8fa3",
         "type": "github"
       },
       "original": {
