@@ -4,5 +4,9 @@
 {
   _file = ./default.nix;
 
-  imports = [ (import ./role.nix { role = "guivm"; }) ];
+  imports = map (role: import ./role.nix { inherit role; }) [
+    "gpuvm"
+    "dispvm"
+    "guivm"
+  ];
 }
