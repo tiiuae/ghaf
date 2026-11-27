@@ -32,6 +32,7 @@ let
   journalProducers = lib.remove config.networking.hostName (
     builtins.attrNames config.ghaf.networking.hosts
   );
+  flatten_services = "^(app|dbus|givc|initrd|logrotate|logseald|network|nix|nss|run|session|spire|ssh|sysroot|systemd-ask-password|systemd-fsck|systemd-journal|systemd-networkd|systemd-tmpfiles|systemd-udevd|tmp|user|var|waypipe).+";
   journalRelabelRules = ''
     // Populate service_name before Loki falls back to the journal source job.
     // Later rules are more specific and override earlier fallback values.
@@ -93,6 +94,18 @@ let
         target_label = "transport"
       }
     ''}
+    // Preserve the original service name.
+    rule {
+      source_labels = ["service_name"]
+      target_label = "service_name_full"
+      regex = "(.+)"
+    }
+    rule {
+      source_labels = ["service_name"]
+      regex         = "${flatten_services}"
+      target_label  = "service_name"
+      replacement   = "$1"
+    }
   '';
 in
 {
@@ -266,6 +279,11 @@ in
             ''}
             stage.drop {
               expression = "(GatewayAuthenticator::login|Gateway login succeeded|csd-wrapper|nmcli)"
+            }
+            stage.structured_metadata {
+              values = {
+                service_name_full = "",
+              }
             }
           }
           discovery.relabel "authenticatedJournal" {
