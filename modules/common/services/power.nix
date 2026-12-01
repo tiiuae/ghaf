@@ -609,7 +609,7 @@ in
       };
 
       extraResumeCommands = mkOption {
-        type = types.str;
+        type = types.lines;
         default = "";
         description = ''
           Additional shell commands to execute after the system resumes from suspension.
