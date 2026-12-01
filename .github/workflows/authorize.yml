@@ -22,27 +22,38 @@ on:
         value: ${{ jobs.authorize.outputs.result }}
 
 jobs:
-  is-org-member:
+  check-actor:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
     uses: ./.github/workflows/is-org-member.yml
     with:
       github-org: ${{ inputs.github-org }}
       github-user: ${{ github.actor }}
     secrets:
       read-org-members: ${{ secrets.read-org-members }}
+  check-author:
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name != github.repository
+    uses: ./.github/workflows/is-org-member.yml
+    with:
+      github-org: ${{ inputs.github-org }}
+      github-user: ${{ github.event.pull_request.user.login }}
+    secrets:
+      read-org-members: ${{ secrets.read-org-members }}
   authorize:
+    if: ${{ !cancelled() && !failure() }}
     outputs:
       result: ${{ steps.set-output.outputs.result }}
-    needs: [is-org-member]
+    needs: [check-actor, check-author]
     # Authorization passes without approval if:
     # - The event is not a pull request (e.g. push to main) or
     # - Pull request comes from another branch in the same repo or
-    # - Github actor is a member of 'github-org' organization
+    # - Both the GitHub actor and PR author are members of the 'github-org' organization
     # Otherwise, the workflow requires manual approval from a maintainer
     # as configured in the 'external' github environment
     environment: ${{
       ( github.event_name != 'pull_request_target' ||
         github.event.pull_request.head.repo.full_name == github.repository ||
-        needs.is-org-member.outputs.is_org_member == 'True' )
+        ( needs.check-actor.outputs.is_org_member == 'True' &&
+          needs.check-author.outputs.is_org_member == 'True' ) )
       && 'internal' || 'external' }}
     runs-on: ubuntu-latest
     steps:
