@@ -177,6 +177,9 @@ in
           business.enable = true;
           chrome.enable = true;
           ephemeralChrome.enable = lib.mkDefault config.ghaf.profiles.debug.enable;
+          ephemeralMedia.enable = lib.mkDefault (
+            config.ghaf.profiles.debug.enable && (config.ghaf.profiles.laptop-x86.enable or false)
+          );
           comms.enable = true;
           flatpak.enable = true;
           media.enable = true;

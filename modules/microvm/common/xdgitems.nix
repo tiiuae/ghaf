@@ -195,7 +195,6 @@ let
   # The XDG open script is used by XDG items to copy the file
   # to the shared location (e.g., /run/xdg/pdf/chrome-vm) and
   # start the application in the VM responsible for that file type
-  # (currently only media-vm) using GIVC
   xdgOpen = pkgs.writeShellApplication {
     name = "xdg-open-ghaf";
 
@@ -257,6 +256,28 @@ let
 
             case "$type" in
               pdf|image|video)
+                ${optionalString cfg.ephemeralMedia.enable ''
+                  if [[ "$type" == pdf || "$type" == image ]]; then
+                    if (( $(stat -c %s -- "$filePath") > 256 * 1024 * 1024 )); then
+                      echo "Error: disposable viewing supports files up to 256 MiB" >&2
+                      exit 1
+                    fi
+                    local extension tmp
+                    extension="''${fileName##*.}"
+                    if [[ "$type" == pdf ]]; then
+                      extension=pdf
+                    elif [[ ! "$extension" =~ ^[a-zA-Z0-9]{1,16}$ ]]; then
+                      extension=bin
+                    fi
+                    tmp=$(mktemp "/run/ephemeral-media/staging/$type.XXXXXXXX")
+                    trap 'rm -f -- "$tmp"' EXIT
+                    cp -- "$filePath" "$tmp"
+                    chmod 0600 "$tmp"
+                    mv -- "$tmp" "/run/ephemeral-media/ready/$(basename "$tmp").$extension"
+                    trap - EXIT
+                    return
+                  fi
+                ''}
                 echo "Opening $filePath as $type"
                 mkdir -p "/run/xdg/$type"
                 # Name the copy after the full path, so same-named files stay apart
@@ -290,6 +311,8 @@ in
 {
   options.ghaf.xdgitems = {
     enable = mkEnableOption "XDG Desktop Items";
+
+    ephemeralMedia.enable = mkEnableOption "disposable PDF and image viewing";
 
     handlerPath = mkOption {
       description = "Path of the XDG open file script used by the AppArmor module to whitelist it";
@@ -325,11 +348,14 @@ in
       "L+ /home/${config.ghaf.users.appUser.name}/.config/mimeapps.list - - - - /etc/xdg/mimeapps.list"
     ];
 
-    ghaf.xdgitems.xdgHostPaths = [
-      "${xdgHostRoot}/pdf/${vmName}"
-      "${xdgHostRoot}/image/${vmName}"
-      "${xdgHostRoot}/video/${vmName}"
-    ];
+    ghaf.xdgitems.xdgHostPaths =
+      optionals (!cfg.ephemeralMedia.enable) [
+        "${xdgHostRoot}/pdf/${vmName}"
+        "${xdgHostRoot}/image/${vmName}"
+      ]
+      ++ [
+        "${xdgHostRoot}/video/${vmName}"
+      ];
 
     environment.systemPackages = [
       pkgs.xdg-utils
@@ -360,49 +386,72 @@ in
     # Set up MicroVM shares for each MIME type and mount them to /run/xdg
     # These shares are also passed to the VMs that handle XDG requests
     # Currently, only media-vm is used for PDF and JPG types
-    microvm.shares = [
-      {
-        tag = "xdgshare-pdf-${vmName}";
-        proto = "virtiofs";
-        securityModel = "passthrough";
-        source = "${xdgHostRoot}/pdf/${vmName}";
-        mountPoint = "/run/xdg/pdf";
-      }
-      {
-        tag = "xdgshare-image-${vmName}";
-        proto = "virtiofs";
-        securityModel = "passthrough";
-        source = "${xdgHostRoot}/image/${vmName}";
-        mountPoint = "/run/xdg/image";
-      }
-      {
-        tag = "xdgshare-video-${vmName}";
-        proto = "virtiofs";
-        securityModel = "passthrough";
-        source = "${xdgHostRoot}/video/${vmName}";
-        mountPoint = "/run/xdg/video";
-      }
-    ];
+    microvm.shares =
+      optionals (!cfg.ephemeralMedia.enable) [
+        {
+          tag = "xdgshare-pdf-${vmName}";
+          proto = "virtiofs";
+          securityModel = "passthrough";
+          source = "${xdgHostRoot}/pdf/${vmName}";
+          mountPoint = "/run/xdg/pdf";
+        }
+        {
+          tag = "xdgshare-image-${vmName}";
+          proto = "virtiofs";
+          securityModel = "passthrough";
+          source = "${xdgHostRoot}/image/${vmName}";
+          mountPoint = "/run/xdg/image";
+        }
+      ]
+      ++ [
+        {
+          tag = "xdgshare-video-${vmName}";
+          proto = "virtiofs";
+          securityModel = "passthrough";
+          source = "${xdgHostRoot}/video/${vmName}";
+          mountPoint = "/run/xdg/video";
+        }
+      ]
+      ++ optionals cfg.ephemeralMedia.enable [
+        {
+          tag = "ephemeral-media-inbox";
+          proto = "virtiofs";
+          securityModel = "passthrough";
+          source = "/run/ephemeral-media/inbox/${config.networking.hostName}";
+          mountPoint = "/run/ephemeral-media";
+        }
+      ];
 
-    fileSystems = {
-      "/run/xdg/pdf".options = [
-        "rw"
-        "nodev"
-        "nosuid"
-        "noexec"
-      ];
-      "/run/xdg/image".options = [
-        "rw"
-        "nodev"
-        "nosuid"
-        "noexec"
-      ];
-      "/run/xdg/video".options = [
-        "rw"
-        "nodev"
-        "nosuid"
-        "noexec"
-      ];
-    };
+    fileSystems =
+      optionalAttrs (!cfg.ephemeralMedia.enable) {
+        "/run/xdg/pdf".options = [
+          "rw"
+          "nodev"
+          "nosuid"
+          "noexec"
+        ];
+        "/run/xdg/image".options = [
+          "rw"
+          "nodev"
+          "nosuid"
+          "noexec"
+        ];
+      }
+      // {
+        "/run/xdg/video".options = [
+          "rw"
+          "nodev"
+          "nosuid"
+          "noexec"
+        ];
+      }
+      // optionalAttrs cfg.ephemeralMedia.enable {
+        "/run/ephemeral-media".options = [
+          "rw"
+          "nodev"
+          "nosuid"
+          "noexec"
+        ];
+      };
   };
 }
