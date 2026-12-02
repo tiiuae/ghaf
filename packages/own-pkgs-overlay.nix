@@ -17,6 +17,7 @@
     ghaf-build-helper = final.callPackage ./pkgs-by-name/ghaf-build-helper/package.nix { };
     ghaf-cosmic-theme = final.callPackage ./pkgs-by-name/ghaf-cosmic-theme/package.nix { };
     ghaf-cosmic-theme-v1 = final.callPackage ./pkgs-by-name/ghaf-cosmic-theme-v1/package.nix { };
+    ghaf-ephemeral-media = final.callPackage ./pkgs-by-name/ghaf-ephemeral-media/package.nix { };
     ghaf-fetch-update = final.callPackage ./pkgs-by-name/ghaf-fetch-update/package.nix { };
     ghaf-initialize-verity-lvm =
       final.callPackage ./pkgs-by-name/ghaf-initialize-verity-lvm/package.nix
