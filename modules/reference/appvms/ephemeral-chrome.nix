@@ -61,8 +61,8 @@ in
                     ghaf = {
                       users.admin.enable = false;
                       firewall.enable = lib.mkForce false;
-                      # Keep the kernel identical to the other AppVMs.
-                      firewall.kernel-modules.enable = true;
+                      firewall.kernel-modules.enable = false;
+                      guest.kernel.ephemeral.enable = true;
                       storagevm.enable = lib.mkForce false;
                       virtualization.microvm.swap.enable = lib.mkForce false;
                       identity.vmHostNameExport.enable = lib.mkForce false;
