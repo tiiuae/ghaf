@@ -79,8 +79,8 @@ in
   #TODO Should this be alos bound to only x86?
   config = mkIf cfg.enable (mkMerge [
     {
-      # Splash sets loglevel=0
-      boot.consoleLogLevel = 4;
+      # Override the splash default while allowing explicit test settings.
+      boot.consoleLogLevel = lib.mkOverride 900 4;
 
       services.udev.extraRules = concatMapStrings mkUdevRule usbSerialAdapters;
 

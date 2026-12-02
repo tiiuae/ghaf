@@ -25,6 +25,8 @@ in
     ./business.nix
     ./chromium.nix
     ./comms.nix
+    ./ephemeral-chrome.nix
+    ./ephemeral-media.nix
     ./flatpak.nix
     ./gala.nix
     ./google-chrome.nix

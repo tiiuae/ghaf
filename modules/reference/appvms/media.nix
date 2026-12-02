@@ -52,8 +52,8 @@ in
 
             # Handle document, image, and video open requests
             ghaf.xdghandlers = {
-              pdf.enable = true;
-              image.enable = true;
+              pdf.enable = !config.ghaf.reference.appvms.ephemeralMedia.enable;
+              image.enable = !config.ghaf.reference.appvms.ephemeralMedia.enable;
               video.enable = true;
             };
 

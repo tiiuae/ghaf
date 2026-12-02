@@ -65,6 +65,10 @@ in
         /run/xdg/pdf/*                                                  rw,
         /run/xdg/image/*                                                rw,
         /run/xdg/video/*                                                rw,
+        ${lib.optionalString config.ghaf.xdgitems.ephemeralMedia.enable ''
+          /run/ephemeral-media/staging/*                                rw,
+          /run/ephemeral-media/ready/*                                  rw,
+        ''}
         ${pkgs.systemd}/bin/*                                           ixr,
         ${pkgs.bashInteractive}/bin/*                                   ixr,
         ${pkgs.libressl.nc}/bin/*                                       ixr,
