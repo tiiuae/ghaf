@@ -5,6 +5,6 @@
   # Override default tray icon
   postPatch = (oldAttrs.postPatch or "") + ''
     substituteInPlace udiskie/tray.py \
-      --replace-fail "drive-removable-media-usb-panel" "drive-removable-media-usb-pendrive-symbolic"
+      --replace-fail "drive-removable-media-usb-panel" "drive-removable-media-symbolic"
   '';
 }))
