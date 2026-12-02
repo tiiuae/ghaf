@@ -24,7 +24,7 @@ in
     # DRY: Only enable and evaluatedConfig at host level.
     # All values (name, mem, borderColor, applications, vtpm) are derived from vmDef.
     ghaf.virtualization.microvm.appvm.vms.media = {
-      enable = lib.mkDefault true;
+      enable = lib.mkDefault (!config.ghaf.reference.appvms.ephemeralMedia.enable);
 
       evaluatedConfig = config.ghaf.profiles.laptop-x86.mkAppVm {
         name = "media";
@@ -52,8 +52,8 @@ in
 
             # Handle document, image, and video open requests
             ghaf.xdghandlers = {
-              pdf.enable = true;
-              image.enable = true;
+              pdf.enable = !config.ghaf.reference.appvms.ephemeralMedia.enable;
+              image.enable = !config.ghaf.reference.appvms.ephemeralMedia.enable;
               video.enable = true;
             };
 

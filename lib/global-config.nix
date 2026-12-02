@@ -821,6 +821,12 @@ rec {
 
         # Host filesystem paths
         sharedVmDirectory = config.ghaf.virtualization.microvm-host.sharedVmDirectory or null;
+        ephemeralMedia = {
+          hostName = config.networking.hostName;
+          enable = config.ghaf.reference.appvms.ephemeralMedia.enable or false;
+          maxFileSizeBytes = config.ghaf.reference.appvms.ephemeralMedia.maxFileSizeBytes or null;
+          stagingDirectory = config.ghaf.reference.appvms.ephemeralMedia.stagingDirectory or null;
+        };
         # Boot configuration
         microvmBoot = {
           enable = config.ghaf.microvm-boot.enable or false;

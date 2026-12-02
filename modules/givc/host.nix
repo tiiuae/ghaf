@@ -25,6 +25,12 @@ in
     enable = mkEnableOption "the host GIVC module.";
   };
 
+  options.givc.host.capabilities.applications = lib.mkOption {
+    inherit (options.givc.appvm.capabilities.applications) type;
+    default = [ ];
+    description = "Applications the host exposes through GIVC.";
+  };
+
   config = mkIf (cfg.enable && config.ghaf.givc.enable) {
     assertions = [
       {
@@ -84,7 +90,11 @@ in
             config.ghaf.common.adminHost != null
           ) "microvm@${config.ghaf.common.adminHost}.service";
           systemVms = map (vmName: "microvm@${vmName}.service") config.ghaf.common.systemHosts;
-          appVms = map (vmName: "microvm@${vmName}.service") config.ghaf.common.appHosts;
+          appVms = map (vmName: "microvm@${vmName}.service") (
+            builtins.filter (
+              vmName: config.systemd.services."microvm@${vmName}".enable or true
+            ) config.ghaf.common.appHosts
+          );
         };
         update.enable = true;
         policy = mkIf policycfg.enable {

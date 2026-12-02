@@ -317,6 +317,7 @@ in
     };
 
     xdgitems.enable = true;
+    xdgitems.ephemeralMedia = hostConfig.ephemeralMedia or { };
 
     security = {
       # Audit - from globalConfig
