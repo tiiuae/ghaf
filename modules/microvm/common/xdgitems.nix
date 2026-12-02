@@ -120,6 +120,28 @@ let
     "x-content/video-dvd"
   ];
 
+  supportedAudioMimeTypes = [
+    "audio/aac"
+    "audio/flac"
+    "audio/mp4"
+    "audio/mpeg"
+    "audio/ogg"
+    "audio/opus"
+    "audio/vnd.wave"
+    "audio/wav"
+    "audio/webm"
+    "audio/x-aac"
+    "audio/x-flac"
+    "audio/x-m4a"
+    "audio/x-matroska"
+    "audio/x-mpegurl"
+    "audio/x-ms-wma"
+    "audio/x-opus+ogg"
+    "audio/x-scpls"
+    "audio/x-vorbis+ogg"
+    "audio/x-wav"
+  ];
+
   # Maps a list of MIME types to a default application as an attribute set.
   # Example:
   #   setDefaultAppForTypes ["text/plain", "image/png"] "my-app.desktop"
@@ -167,6 +189,15 @@ let
     onlyShowIn = [ "X-Ghaf-Internal" ];
   };
 
+  xdgAudioItem = pkgs.makeDesktopItem {
+    name = "ghaf-audio-xdg";
+    desktopName = "Ghaf Isolated Audio Player";
+    icon = "com.system76.CosmicPlayer";
+    exec = "${lib.getExe xdgOpen} audio %u";
+    mimeTypes = supportedAudioMimeTypes;
+    onlyShowIn = [ "X-Ghaf-Internal" ];
+  };
+
   # XDG item for URL
   xdgUrlItem = pkgs.makeDesktopItem {
     name = "ghaf-url-xdg";
@@ -195,7 +226,6 @@ let
   # The XDG open script is used by XDG items to copy the file
   # to the shared location (e.g., /run/xdg/pdf/chrome-vm) and
   # start the application in the VM responsible for that file type
-  # (currently only media-vm) using GIVC
   xdgOpen = pkgs.writeShellApplication {
     name = "xdg-open-ghaf";
 
@@ -214,6 +244,65 @@ let
             "chromium-vm"
           else
             "";
+
+        copyMedia =
+          if cfg.ephemeralMedia.maxFileSizeBytes == null then
+            ''
+              cp -- "$filePath" "$stagedFile"
+            ''
+          else
+            ''
+              local limit=${toString cfg.ephemeralMedia.maxFileSizeBytes} size
+              size=$(stat -c %s -- "$filePath")
+              if ((size <= limit)); then
+                head -c "$limit" -- "$filePath" > "$stagedFile"
+                size=$(stat -c %s -- "$filePath")
+              fi
+              if ((size > limit)); then
+                echo "Media file exceeds the $limit-byte limit" >&2
+                exit 1
+              fi
+            '';
+
+        openEphemeralMedia = ''
+          local extension dst
+          extension="''${fileName##*.}"
+          if [[ "$type" == pdf ]]; then
+            extension=pdf
+          elif [[ ! "$extension" =~ ^[a-zA-Z0-9]{1,16}$ ]]; then
+            extension=bin
+          fi
+          local shareType=$type
+          [[ "$shareType" != audio ]] || shareType=video
+          stagedFile=$(mktemp "/run/xdg/$shareType/.XXXXXXXX")
+          trap 'rm -f -- "$stagedFile"' EXIT
+          ${copyMedia}
+          chmod 0600 "$stagedFile"
+          dst="/run/xdg/$shareType/$type.''${stagedFile##*.}.$extension"
+          mv -- "$stagedFile" "$dst"
+          stagedFile=$dst
+          ${lib.getExe' pkgs.givc-cli "givc-cli"} ${config.ghaf.givc.cliArgs} \
+            start app --vm "${cfg.ephemeralMedia.hostName}" "open-media-${config.networking.hostName}" -- \
+            "${xdgHostRoot}/$shareType/${vmName}/''${dst##*/}"
+          trap - EXIT
+        '';
+
+        openPersistentMedia = ''
+          echo "Opening $filePath as $type"
+          mkdir -p "/run/xdg/$type"
+          # Name the copy after the full path, so same-named files stay apart
+          local id tmp
+          id=$(printf '%s' "$filePath" | sha256sum | cut -c1-16)
+          tmp=$(mktemp -p "/run/xdg/$type" .XXXXXXXX)
+          cp -f "$filePath" "$tmp"
+          chmod 0644 "$tmp"
+          # Replace atomically, so a viewer that has the file open keeps reading the old copy
+          mv -f "$tmp" "/run/xdg/$type/$id-$fileName"
+
+          local dst="/run/xdg/$type/${config.ghaf.storagevm.name}/$id-$fileName"
+          ${pkgs.givc-cli}/bin/givc-cli ${config.ghaf.givc.cliArgs} \
+            start app --vm media-vm "xdg-$type" -- "$dst"
+        '';
 
         openExternalUrl = optionalString (urlVmName != "") ''
           open_url() {
@@ -256,21 +345,8 @@ let
             fi
 
             case "$type" in
-              pdf|image|video)
-                echo "Opening $filePath as $type"
-                mkdir -p "/run/xdg/$type"
-                # Name the copy after the full path, so same-named files stay apart
-                local id tmp
-                id=$(printf '%s' "$filePath" | sha256sum | cut -c1-16)
-                tmp=$(mktemp -p "/run/xdg/$type" .XXXXXXXX)
-                cp -f "$filePath" "$tmp"
-                chmod 0644 "$tmp"
-                # Replace atomically, so a viewer that has the file open keeps reading the old copy
-                mv -f "$tmp" "/run/xdg/$type/$id-$fileName"
-
-                local dst="/run/xdg/$type/${config.ghaf.storagevm.name}/$id-$fileName"
-                ${pkgs.givc-cli}/bin/givc-cli ${config.ghaf.givc.cliArgs} \
-                  start app --vm media-vm "xdg-$type" -- "$dst"
+              pdf|image|video${optionalString cfg.ephemeralMedia.enable "|audio"})
+                ${if cfg.ephemeralMedia.enable then openEphemeralMedia else openPersistentMedia}
                 ;;
               *)
                 echo "Error: unsupported file type '$type'"
@@ -290,6 +366,26 @@ in
 {
   options.ghaf.xdgitems = {
     enable = mkEnableOption "XDG Desktop Items";
+
+    ephemeralMedia = {
+      enable = mkEnableOption "disposable document, image, video and audio playback";
+      stagingDirectory = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        internal = true;
+        description = "Quota-limited host staging directory.";
+      };
+      maxFileSizeBytes = mkOption {
+        type = types.nullOr types.ints.positive;
+        default = null;
+        description = "Maximum size of a disposable media input in bytes, or null for unlimited.";
+      };
+      hostName = mkOption {
+        type = types.str;
+        default = "ghaf-host";
+        description = "Host running the disposable media VMs.";
+      };
+    };
 
     handlerPath = mkOption {
       description = "Path of the XDG open file script used by the AppArmor module to whitelist it";
@@ -316,6 +412,7 @@ in
 
   config = mkIf (cfg.enable && config.ghaf.givc.enable) {
 
+    ghaf.xdgitems.xdgHostRoot = mkIf cfg.ephemeralMedia.enable cfg.ephemeralMedia.stagingDirectory;
     ghaf.xdgitems.handlerPath = xdgOpen.outPath;
 
     systemd.tmpfiles.rules = mkIf config.ghaf.users.appUser.enable [
@@ -339,12 +436,16 @@ in
       xdgOpen
       xdgUrlItem
     ]
+    ++ lib.optional cfg.ephemeralMedia.enable xdgAudioItem
     ++ optionals cfg.elementDesktop.enable [ xdgElementDesktopItem ];
 
     # Set up XDG items for each supported MIME type
     xdg.mime.defaultApplications =
       setDefaultAppForTypes supportedImageMimeTypes "ghaf-image-xdg.desktop"
       // setDefaultAppForTypes supportedVideoMimeTypes "ghaf-video-xdg.desktop"
+      // lib.optionalAttrs cfg.ephemeralMedia.enable (
+        setDefaultAppForTypes supportedAudioMimeTypes "ghaf-audio-xdg.desktop"
+      )
       // {
         "application/pdf" = "ghaf-pdf-xdg.desktop";
         "text/html" = "ghaf-url-xdg.desktop";
@@ -384,25 +485,13 @@ in
       }
     ];
 
-    fileSystems = {
-      "/run/xdg/pdf".options = [
+    fileSystems = lib.genAttrs [ "/run/xdg/pdf" "/run/xdg/image" "/run/xdg/video" ] (_: {
+      options = [
         "rw"
         "nodev"
         "nosuid"
         "noexec"
       ];
-      "/run/xdg/image".options = [
-        "rw"
-        "nodev"
-        "nosuid"
-        "noexec"
-      ];
-      "/run/xdg/video".options = [
-        "rw"
-        "nodev"
-        "nosuid"
-        "noexec"
-      ];
-    };
+    });
   };
 }

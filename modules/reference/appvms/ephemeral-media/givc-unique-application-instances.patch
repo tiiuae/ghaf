@@ -1,0 +1,23 @@
+SPDX-FileCopyrightText: 2026 TII (SSRC) and the Ghaf contributors
+SPDX-License-Identifier: Apache-2.0
+
+Subject: [PATCH] admin: give application requests independent instance names
+
+Registry entries are added after starting the application, so concurrent
+requests can select the same name. Use a random numeric instance to keep
+names unique across concurrent requests and admin restarts, while matching
+the agent's numeric instance whitelist.
+
+--- a/crates/admin/src/admin/server.rs
++++ b/crates/admin/src/admin/server.rs
+@@ -495,7 +495,9 @@
+             .agent_endpoint(&systemd_agent_name)
+             .with_context(|| format!("while lookung up {systemd_agent_name} for {vm_name}"))?;
+         let client = SystemDClient::new(endpoint);
+-        let app_name = self.registry.create_unique_entry_name(&name);
++        let instance = std::fs::read_to_string("/proc/sys/kernel/random/uuid")?;
++        let instance = u128::from_str_radix(&instance.trim().replace('-', ""), 16)?;
++        let app_name = format!("{name}@{instance}.service");
+         let status = client.start_application(app_name.clone(), req.args).await?;
+         let remote_name = status.clone().name;
+         if status.active_state == "active" {
