@@ -89,7 +89,8 @@
 
     # A set of useful nix packages and utilities for ghaf
     ghafpkgs = {
-      url = "github:tiiuae/ghafpkgs";
+      # TODO: return to tiiuae/ghafpkgs once https://github.com/tiiuae/ghafpkgs/pull/435 is merged.
+      url = "github:kajusnau/ghafpkgs/feat/ghaf-device-applet";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         flake-parts.follows = "flake-parts";
