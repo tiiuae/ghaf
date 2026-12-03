@@ -1,50 +1,65 @@
-<!--
-SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
-SPDX-License-Identifier: CC-BY-SA-4.0
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: CC-BY-SA-4.0
 -->
 
-# NPM Dependencies Hash Automation
+# Scripts
 
-This directory contains the automation for updating `npmDepsHash` in `/docs/default.nix` when dependabot updates npm dependencies.
+This directory contains maintenance and development helpers, plus the launcher
+used by the Nix-built Orin flash closure artifacts.
 
-## Files
+## Orin flash closure artifacts
 
-- `update-npm-deps-hash.sh`: Script that automatically updates the npmDepsHash
-- `test-update-npm-deps-hash.sh`: Test script to validate the update functionality
+Each Orin `-flash-script` and `-flash-qspi` package has a matching `-closure`
+package. For example, the following package contains the closure for the NX
+debug `-flash-qspi` output:
 
-## How it works
+Build it on x86_64 with:
 
-When dependabot creates a PR to update npm dependencies in `/docs/package.json` or `/docs/package-lock.json`, the GitHub workflow `.github/workflows/update-npm-deps-hash.yml` automatically:
+```bash
+nix build .#nvidia-jetson-orin-nx-debug-from-x86_64-flash-qspi-closure
+```
 
-1. Detects the dependabot PR
-2. Runs the update script which:
-   - Attempts to build the documentation with the current hash
-   - Extracts the correct hash from the Nix build error message
-   - Updates `/docs/default.nix` with the correct hash
-   - Verifies the build works with the new hash
-3. Commits and pushes the updated `default.nix` to the same PR
+The corresponding `-flash-script-closure` output packages the regular flash
+script. Each result directory contains `flash-closure.tar.gz` and the matching
+`launcher.sh`. Keep both files together when publishing or downloading the
+artifact. Run `./result/launcher.sh` to extract the adjacent archive into a
+temporary runtime and start that specific flasher. The Linux host needs `bash`,
+`tar`, `gzip`, `sudo`, and mount support.
+
+Each closure is a regular Nix package output and can be selected by release
+jobs for publication to the project's artifact or OCI storage. The flasher
+closure and launcher are pinned together by the Nix derivation, so release
+testing and customer downloads can use the same build result.
+
+`port.sh` is a convenience wrapper for building one of these Nix outputs and
+copying its archive and launcher to a local directory. Pass a different closure
+flake installable as its second argument to select another target.
+
+## Other scripts
+
+- `update-npm-deps-hash.sh`: Automatically updates the `npmDepsHash` in
+  `/docs/default.nix` when Dependabot updates the documentation dependencies.
+- `test-update-npm-deps-hash.sh`: Validates the npm dependency hash update
+  functionality.
+- `dev-container.sh`, `dev-vm.sh`, and `ubuntu-setup.sh`: Development setup
+  helpers.
+
+## NPM Dependencies Hash Automation
+
+When Dependabot creates a PR to update npm dependencies in `/docs/package.json`
+or `/docs/package-lock.json`, the GitHub workflow
+`.github/workflows/update-npm-deps-hash.yml` automatically:
+
+1. Detects the Dependabot PR.
+2. Runs the update script, which attempts to build the documentation, extracts
+   the correct hash from the Nix build error, updates `/docs/default.nix`, and
+   verifies the build with the new hash.
+3. Commits and pushes the updated `default.nix` to the same PR.
 
 ## Testing
 
-Run the test script to validate functionality:
+Run the test script to validate the npm dependency hash automation:
 
 ```bash
 ./scripts/test-update-npm-deps-hash.sh
 ```
-
-This tests:
-
-- Hash extraction from various Nix error message formats
-- File structure validation
-- Sed replacement functionality
-- Script permissions
-
-## Manual Usage
-
-The script can also be run manually when needed:
-
-```bash
-./scripts/update-npm-deps-hash.sh
-```
-
-Note: This requires Nix to be installed and the script will attempt to build the documentation package to determine the correct hash.
