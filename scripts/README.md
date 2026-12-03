@@ -5,36 +5,35 @@
 # Scripts
 
 This directory contains maintenance and development helpers, plus the launcher
-used by the Nix-built Orin flash runtime artifact.
+used by the Nix-built Orin flash closure artifacts.
 
-## Orin flash runtime artifact
+## Orin flash closure artifacts
 
-The flash runtime is built as a Nix output alongside the Orin flash-script
-packages. The runtime package contains a compressed copy of the exact flasher
-closure, a recorded path to that flasher, and the launcher version from the
-same source revision. It does not rebuild or discover a flasher closure at
-release time.
+Each Orin `-flash-script` and `-flash-qspi` package has a matching `-closure`
+package. For example, the following package contains the closure for the NX
+debug `-flash-qspi` output:
 
-For example, build the NX debug runtime on x86_64:
+Build it on x86_64 with:
 
 ```bash
-nix build .#nvidia-jetson-orin-nx-debug-from-x86_64-flash-runtime
+nix build .#nvidia-jetson-orin-nx-debug-from-x86_64-flash-qspi-closure
 ```
 
-The result directory contains `flash-runtime.tar.gz` and `launcher.sh`. Keep
-both files together when publishing or downloading the artifact. Run
-`./result/launcher.sh` to extract the adjacent archive into a temporary
-runtime and start the bundled flasher. The Linux host needs `bash`, `tar`,
-`gzip`, `sudo`, and mount support.
+The corresponding `-flash-script-closure` output packages the regular flash
+script. Each result directory contains `flash-closure.tar.gz` and the matching
+`launcher.sh`. Keep both files together when publishing or downloading the
+artifact. Run `./result/launcher.sh` to extract the adjacent archive into a
+temporary runtime and start that specific flasher. The Linux host needs `bash`,
+`tar`, `gzip`, `sudo`, and mount support.
 
-The artifact is a regular Nix package output and can be selected by release
-jobs for publication to the project's artifact or OCI storage. The flasher and
-launcher are pinned together by the Nix derivation, so release testing and
-customer downloads can use the same build result.
+Each closure is a regular Nix package output and can be selected by release
+jobs for publication to the project's artifact or OCI storage. The flasher
+closure and launcher are pinned together by the Nix derivation, so release
+testing and customer downloads can use the same build result.
 
-`port.sh` remains as a convenience wrapper for building this Nix output and
-copying the resulting archive and launcher to a local directory. It no longer
-copies or assembles Nix store closures itself.
+`port.sh` is a convenience wrapper for building one of these Nix outputs and
+copying its archive and launcher to a local directory. Pass a different closure
+flake installable as its second argument to select another target.
 
 ## Other scripts
 

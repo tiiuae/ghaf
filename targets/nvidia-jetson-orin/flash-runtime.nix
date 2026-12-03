@@ -41,6 +41,6 @@ pkgs.runCommand name
 
     # Keep the archive reproducible so identical flasher closures produce identical artifacts.
     tar --sort=name --mtime='@1' --owner=0 --group=0 --numeric-owner \
-      -C "$runtime" -cf - . | gzip -n > "$out/flash-runtime.tar.gz"
+      -C "$runtime" -cf - . | gzip -n > "$out/flash-closure.tar.gz"
     install -m 755 ${launcher} "$out/launcher.sh"
   ''
