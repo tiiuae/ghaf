@@ -660,8 +660,11 @@ in
     };
 
     kernelVersion = mkOption {
-      description = "Kernel version";
-      type = types.str;
+      description = "Host kernel package selection";
+      type = types.enum [
+        "bsp-default"
+        "upstream-6"
+      ];
       default = "bsp-default";
     };
 
@@ -795,7 +798,12 @@ in
     # the documented remedy would not evaluate.
     hardware.nvidia-jetpack.firmware.eksFile = lib.mkDefault "${firmwareEkbImage}/eks_t234.img";
     hardware.nvidia-jetpack.majorVersion = "7";
-    hardware.nvidia-jetpack.kernel.version = "${cfg.kernelVersion}";
+    boot.kernelPackages = lib.mkIf (cfg.kernelVersion == "upstream-6") (
+      (pkgs.linuxPackagesFor pkgs.nvidia-jetpack.upstreamKernel).extend config.hardware.nvidia-jetpack.kernelPackagesExtension
+    );
+    hardware.nvidia-jetpack.virtualization.dceHost.kernelPackages = lib.mkIf (
+      cfg.kernelVersion == "upstream-6"
+    ) (pkgs.linuxPackagesFor pkgs.nvidia-jetpack.upstreamKernel);
     # jetpack-nixos hardcodes the trailing rootfs device as mmcblk0p1; replay
     # the same default here but route it through cfg.flashScriptOverrides.deviceDiskRootfsPartition
     # so per-SoM modules (e.g. orin-nx → nvme0n1p2) only set the option, not

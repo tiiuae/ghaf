@@ -173,7 +173,7 @@
 
     # Nvidia Orin support for NixOS
     jetpack-nixos = {
-      url = "github:tiiuae/jetpack-nixos/second-october-rebase";
+      url = "github:tiiuae/jetpack-nixos/december-rebase";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

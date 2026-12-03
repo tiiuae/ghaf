@@ -575,16 +575,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1795622432,
-        "narHash": "sha256-e082qAgD67SVZdhT94CUPTPX0RFFbv5KcnDfr9dKUC4=",
+        "lastModified": 1796330285,
+        "narHash": "sha256-CojcypWJhmTSdjs1qh2AOQD1nMCXwzA1O3P8av3pOMQ=",
         "owner": "tiiuae",
         "repo": "jetpack-nixos",
-        "rev": "854d6b0a8ec03f5c786ba707d23cf3970b1c429a",
+        "rev": "4479a2c31284ab0df5651dc016f784de397844d0",
         "type": "github"
       },
       "original": {
         "owner": "tiiuae",
-        "ref": "second-october-rebase",
+        "ref": "december-rebase",
         "repo": "jetpack-nixos",
         "type": "github"
       }
