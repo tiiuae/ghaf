@@ -143,11 +143,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795450525,
-        "narHash": "sha256-0NaCLthfBvSQW0TtPqDQcYdYfd580md4xjSYA/RJzkM=",
+        "lastModified": 1796397152,
+        "narHash": "sha256-owHlzG+hzpQwOAbxnalXqAWUh/p7WI4FfbM64nV2WJ8=",
         "owner": "tiiuae",
         "repo": "ghaf-ctrl-panel",
-        "rev": "0aea2b3837a53e6e4c1567555df93814adc3ba76",
+        "rev": "3f7070438f2a2691e3a2d29fb2aaa2247a907f81",
         "type": "github"
       },
       "original": {
@@ -473,11 +473,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795529651,
-        "narHash": "sha256-+I/08NtYqPn8v95hVOSJiupWAFsv6rsZbDUZ4gau43A=",
+        "lastModified": 1796208022,
+        "narHash": "sha256-CXGdrVJCmnlosmtO+h9wRwZX+V/5uiAuC7M8EJhSDbw=",
         "owner": "tiiuae",
         "repo": "ghaf-givc",
-        "rev": "1fc339008860aae42081eee14e15c6ccf48bd7bb",
+        "rev": "f24cfe71a37ee0e175d34c298f77ac7a4e8812bc",
         "type": "github"
       },
       "original": {
