@@ -210,5 +210,17 @@ in
         };
       };
     };
+
+    systemd.services = mkIf (config.givc.sysvm.enable || config.givc.host.enable) {
+      "givc-${config.networking.hostName}".environment.GIVC_INTERNAL_INTERFACE =
+        if config.givc.host.enable then
+          config.ghaf.host.networking.bridgeNicName
+        else
+          config.ghaf.networking.hosts.${config.networking.hostName}.interfaceName;
+    };
+    systemd.user.services = mkIf config.givc.appvm.enable {
+      "givc-${config.networking.hostName}".environment.GIVC_INTERNAL_INTERFACE =
+        config.ghaf.networking.hosts.${config.networking.hostName}.interfaceName;
+    };
   };
 }
