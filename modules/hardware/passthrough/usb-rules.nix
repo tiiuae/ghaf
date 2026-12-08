@@ -85,10 +85,27 @@ let
         }
       ];
     }
+    # Only built-in adapters carry the kill switch tag; dongles match the next rule.
+    {
+      description = "Built-in Bluetooth for AudioVM";
+      targetVm = "audio-vm";
+      tag = "bt";
+      allow = [
+        {
+          interfaceClass = 224;
+          interfaceSubclass = 1;
+          interfaceProtocol = 1;
+          removable = [
+            "fixed"
+            "unknown"
+          ];
+          description = "Bluetooth";
+        }
+      ];
+    }
     {
       description = "Bluetooth Devices for AudioVM";
       targetVm = "audio-vm";
-      tag = "bt";
       allow = [
         {
           interfaceClass = 224;

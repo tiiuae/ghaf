@@ -7,6 +7,12 @@
 }:
 let
   cfg = config.ghaf.reference.profiles.mvp-user-trial;
+  allowedVms = [
+    "business-vm"
+    "chrome-vm"
+    "comms-vm"
+    "flatpak-vm"
+  ];
 in
 {
   _file = ./mvp-user-trial.nix;
@@ -149,23 +155,33 @@ in
           ];
 
           # postpendUsbRules runs after business.nix's own rule, so its silent auto-attach wins first.
+          # Only built-in cameras carry the kill switch tag; USB webcams match the second rule.
           postpendUsbRules = [
             {
-              description = "Webcams";
+              description = "Built-in cameras";
               tag = "cam";
-              allowedVms = [
-                "business-vm"
-                "chrome-vm"
-                "comms-vm"
-                "flatpak-vm"
-              ];
+              inherit allowedVms;
+              allow = [
+                {
+                  interfaceClass = 14;
+                  removable = [
+                    "fixed"
+                    "unknown"
+                  ];
+                  description = "Video (built-in cameras)";
+                }
+              ]
+              ++ config.ghaf.reference.passthrough.usb.internalWebcams;
+            }
+            {
+              description = "Webcams";
+              inherit allowedVms;
               allow = [
                 {
                   interfaceClass = 14;
                   description = "Video (USB Webcams)";
                 }
-              ]
-              ++ config.ghaf.reference.passthrough.usb.internalWebcams;
+              ];
             }
           ];
         };
