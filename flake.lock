@@ -350,11 +350,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793786759,
-        "narHash": "sha256-xOA5wvQnOkijGqmTR9DtXlQeO6RWLYAs8wTV+5h5z8g=",
+        "lastModified": 1796834170,
+        "narHash": "sha256-MgJ9vKRnNLK0jh/+JWeJyO3J9PIeQlIeRE1PAPHJ1F8=",
         "owner": "tiiuae",
         "repo": "ghaf-device-manager",
-        "rev": "75a73c49198c0fc03f13e188edf08a7e0f21e0ce",
+        "rev": "ec20495dff13ade6c3cd4076c340d3a8c53113cd",
         "type": "github"
       },
       "original": {
@@ -378,6 +378,26 @@
         "owner": "tiiuae",
         "ref": "main",
         "repo": "ghaf-fortivpn",
+        "type": "github"
+      }
+    },
+    "ghaf-runtime-appvm": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796979046,
+        "narHash": "sha256-8COzw7DSQ2aAmq1+lV9wKdklJ78rSCoHNMJ50jTVPj8=",
+        "owner": "tiiuae",
+        "repo": "ghaf-runtime-appvm",
+        "rev": "d5a990ef59879890386c832548c09f2069ff89bd",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tiiuae",
+        "repo": "ghaf-runtime-appvm",
         "type": "github"
       }
     },
@@ -473,11 +493,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796208022,
-        "narHash": "sha256-CXGdrVJCmnlosmtO+h9wRwZX+V/5uiAuC7M8EJhSDbw=",
+        "lastModified": 1796978178,
+        "narHash": "sha256-TkLk2dcS+xrnOk+nzGVXwDS+Q2NWoQ4SkLbz7Q47Z3A=",
         "owner": "tiiuae",
         "repo": "ghaf-givc",
-        "rev": "f24cfe71a37ee0e175d34c298f77ac7a4e8812bc",
+        "rev": "32b6471641da62c90339859d44e0a10cccd394cf",
         "type": "github"
       },
       "original": {
@@ -802,6 +822,7 @@
         "flake-utils": "flake-utils",
         "ghaf-crosvm": "ghaf-crosvm",
         "ghaf-device-manager": "ghaf-device-manager",
+        "ghaf-runtime-appvm": "ghaf-runtime-appvm",
         "ghafpkgs": "ghafpkgs",
         "git-hooks-nix": "git-hooks-nix",
         "givc": "givc",
