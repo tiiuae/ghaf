@@ -44,7 +44,11 @@ let
             "--max-retention=${retention.maxRetention}"
             "--max-file-age=${retention.MaxFileSec}"
           ]
-          ++ map (name: "--authenticated-source=${name}") producers
+          ++ map (
+            name:
+            "--authenticated-source=${name}"
+            + lib.optionalString (cfg.tls.pinnedCertificates ? ${name}) ":${cfg.tls.pinnedCertificates.${name}}"
+          ) producers
         )}
     '';
   };
@@ -89,6 +93,11 @@ in
     enable = mkEnableOption "Logs aggregator server";
 
     tls = {
+      pinnedCertificates = mkOption {
+        type = types.attrsOf types.path;
+        default = { };
+        description = "Per-sender DER leaf certificate files checked on each upload chunk.";
+      };
       caFile = mkOption {
         type = types.nullOr types.path;
         default = "/etc/givc/ca-cert.pem";

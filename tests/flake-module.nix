@@ -59,6 +59,7 @@
           attack-mitigation-arp-spoofing = pkgs.callPackage ./attack-mitigation/arp-spoofing.nix { };
           attack-mitigation-mac-ip-spoofing = pkgs.callPackage ./attack-mitigation/mac-ip-spoofing.nix { };
           logging-recovery = pkgs.callPackage ./logging { };
+          journal-runtime-certificates = pkgs.callPackage ./logging/runtime-certificates.nix { };
           logging-logseald = pkgs.callPackage ./logseald { inherit self; };
           boot-health = pkgs.callPackage ./boot-health.nix { };
           update-esp = pkgs.callPackage ./update-esp.nix { };
