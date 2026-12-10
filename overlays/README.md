@@ -53,14 +53,22 @@ The status of the integration in nixpkgs can be tracked using the [Pull Request 
   This is caused by missing `${stdenv.cc.targetPrefix}` in `build-skaware-package.nix` of nixpkgs. execline also misses `targetPrefix` in `postInstall` function its `pkg-config` wrapper.
   The fix solves both issues.
 
+- [ibusMinimal: fix cross compilation](https://github.com/NixOS/nixpkgs/pull/593886)
+
+  `overlays/cross-compilation/default.nix` adds `vala` back to `ibusMinimal`'s
+  `buildInputs`. sdl3 pulls it into the Orin cross builds via qemu.
+
+- [vips: fix cross compilation](https://github.com/NixOS/nixpkgs/pull/598450)
+
+  `overlays/cross-compilation/default.nix` adds a build-side `python3` to `vips`.
+  AppStream pulls it into the Orin cross builds.
+
 ## Inputs pinned to an unmerged PR
 
 A rev pin freezes *every* change in that input, not just the one being carried, so it must be
 repointed at the branch head as soon as the PR merges.
 
-- [microvm.nix Crosvm platform support](https://github.com/microvm-nix/microvm.nix/pull/586)
-  is pinned to a fixed revision in the input URL. Restore the upstream input after
-  the PR merges and includes the read-only DAX share validation.
+None at the moment.
 
 ## carried in tiiuae/nixpkgs/...
 

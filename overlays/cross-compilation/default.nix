@@ -43,6 +43,12 @@
       );
     });
 
+    # TODO: drop once https://github.com/NixOS/nixpkgs/pull/593886 reaches nixos-unstable.
+    # The engine's Vala sources need vapigen even in the minimal build.
+    ibusMinimal = prev.ibusMinimal.overrideAttrs (oldAttrs: {
+      buildInputs = (oldAttrs.buildInputs or [ ]) ++ [ final.vala ];
+    });
+
     # nixpkgs enables introspection whenever an emulator exists but never adds
     # mesonEmulatorHook, so meson's can_run_host_binaries() check aborts. Our only
     # consumer, libadwaita, vendors ministream with introspection=disabled anyway.
@@ -71,6 +77,13 @@
       nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [
         final.buildPackages.buildPackages.pkg-config
       ];
+    });
+
+    # TODO: drop once https://github.com/NixOS/nixpkgs/pull/598450 reaches nixos-unstable.
+    # The doc fixup script needs a build-side python3 interpreter.
+    vips = prev.vips.overrideAttrs (oldAttrs: {
+      strictDeps = true;
+      nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.buildPackages.python3 ];
     });
 
     # keep-sorted end

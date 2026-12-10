@@ -5,10 +5,9 @@ prev.cosmic-initial-setup.overrideAttrs (oldAttrs: {
   patches = oldAttrs.patches ++ [
     ./0001-Preselect-Ghaf-themes.patch
   ];
-  # Don't install default cosmic themes and layouts
+  # Don't install default cosmic layouts
   postPatch = oldAttrs.postPatch or "" + ''
     substituteInPlace justfile \
-      --replace-fail "find res/themes" "# find res/themes" \
       --replace-fail "'share' / 'cosmic-layouts'" "'share' / 'cosmic-layouts-unused'"
     # Enable language and location pages
     substituteInPlace src/page/mod.rs \

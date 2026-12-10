@@ -35,7 +35,12 @@
 
           # Bash
           shellcheck.enable = true; # lints shell scripts https://github.com/koalaman/shellcheck
-          shfmt.enable = true; # bash formatter https://github.com/mvdan/sh
+          # bash formatter https://github.com/mvdan/sh
+          shfmt = {
+            enable = true;
+            indent_size = 2;
+            simplify = true;
+          };
           actionlint.enable = true; # github actions linter
 
           # TODO: treefmt claims it changes the files

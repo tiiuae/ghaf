@@ -21,8 +21,6 @@ python3Packages.buildPythonApplication (finalAttrs: {
   version = "1.0.8";
   format = "other";
 
-  __structuredAttrs = true;
-
   src = fetchFromGitHub {
     owner = "xapp-project";
     repo = "fingwit";
@@ -45,7 +43,11 @@ python3Packages.buildPythonApplication (finalAttrs: {
     # applets/scripts/sn-watcher that pull in mate-panel, gtk4, gstreamer...
     # shrinking xapp's closure from ~1.3 GiB to ~290 MiB.
     (xapp.overrideAttrs (old: {
-      mesonFlags = (old.mesonFlags or [ ]) ++ [ "-Dapp-lib-only=true" ];
+      mesonFlags = (old.mesonFlags or [ ]) ++ [
+        "-Dapp-lib-only=true"
+        # nixpkgs builds auto features as enabled, which app-lib-only rejects here.
+        "-Dkbd-layout-controller=disabled"
+      ];
       preFixup = ""; # upstream wraps xapp-sn-watcher here, which app-lib-only no longer builds
     }))
     glib
