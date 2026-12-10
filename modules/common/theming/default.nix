@@ -294,6 +294,8 @@ in
 
         stylix = {
           enable = cfg.stylix.enable;
+          # Stylix follows nixos-unstable, but its release number lags behind NixOS's.
+          enableReleaseChecks = false;
 
           inherit (cfg) polarity base16Scheme;
 
@@ -331,6 +333,8 @@ in
             monospace.package
             emoji.package
           ]
+          # TODO: drop once cosmic-comp titlebars use the theme font, not Open Sans.
+          ++ lib.optional config.services.desktopManager.cosmic.enable pkgs.open-sans
         );
 
         environment.systemPackages = lib.optional (cfg.iconTheme.package != null) cfg.iconTheme.package;

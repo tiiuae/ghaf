@@ -48,7 +48,7 @@ for value in "$swap_size_mib" "$persist_size_mib"; do
 done
 [[ $boot_timeout == menu-force || $boot_timeout =~ ^[0-9]+$ ]] || usage
 
-minimum_image_size_mib=$((\
+minimum_image_size_mib=$((
   500 + 2 * root_size_mib + 2 * verity_size_mib + swap_size_mib + persist_size_mib + 4 * 1024))
 if ((image_size_mib < minimum_image_size_mib)); then
   echo "Image size is $image_size_mib MiB; at least $minimum_image_size_mib MiB is required" >&2

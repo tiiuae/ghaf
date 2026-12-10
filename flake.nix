@@ -179,8 +179,7 @@
 
     # For building and managing VMs
     microvm = {
-      # TODO: drop the pin after https://github.com/microvm-nix/microvm.nix/pull/586 merges.
-      url = "github:microvm-nix/microvm.nix/22347b5f6f01bd20ec111a178f99b44f43adbc7e";
+      url = "github:microvm-nix/microvm.nix";
       inputs.nixpkgs.follows = "nixpkgs";
       # Ghaf does not use Spectrum's Cloud Hypervisor graphics package.
       inputs.spectrum.follows = "";

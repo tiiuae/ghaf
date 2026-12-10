@@ -22,7 +22,6 @@
     cosmic-panel = import ./cosmic/cosmic-panel { inherit prev; };
     cosmic-player = withPatchedWayland prev.cosmic-player;
     cosmic-reader = withPatchedWayland (import ./cosmic/cosmic-reader { inherit prev; });
-    cosmic-session = import ./cosmic/cosmic-session { inherit prev; };
     cosmic-settings = import ./cosmic/cosmic-settings { inherit prev; };
     cosmic-settings-daemon = import ./cosmic/cosmic-settings-daemon { inherit prev; };
     cosmic-viewer = withPatchedWayland prev.cosmic-viewer;

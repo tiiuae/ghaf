@@ -329,15 +329,15 @@ EOF
         sshpass -p "${PASSWORD}" ssh -o StrictHostKeyChecking=no \
           -o UserKnownHostsFile=/dev/null -p "${SSH_PORT}" ghaf@localhost \
           "chmod +x /tmp/ubuntu-setup.sh && /tmp/ubuntu-setup.sh ${setup_args}" || {
-          log_warning "Setup script had some issues, but VM is usable."
-        }
+            log_warning "Setup script had some issues, but VM is usable."
+          }
       else
         log_info "Running setup (you may need to enter password: ${PASSWORD})..."
         ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
           -p "${SSH_PORT}" ghaf@localhost \
           "chmod +x /tmp/ubuntu-setup.sh && /tmp/ubuntu-setup.sh ${setup_args}" || {
-          log_warning "Setup script had some issues, but VM is usable."
-        }
+            log_warning "Setup script had some issues, but VM is usable."
+          }
       fi
 
       log_success "Setup complete!"

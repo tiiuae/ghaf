@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 (
     palette: Dark((
-        name: "ghaf-dark",
+        name: "Ghaf Dark",
         bright_red: "#F4535AFF",
         bright_green: "#5AC379FF",
         bright_orange: "#F1784EFF",
