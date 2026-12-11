@@ -50,6 +50,7 @@
           cosmic-headless-greeter = pkgs.callPackage ./cosmic/headless-greeter.nix { inherit self; };
           flatpak-options = pkgs.callPackage ./flatpak/options.nix { inherit self; };
           microvm-tpm-vmm-parity = pkgs.callPackage ./microvm/tpm-vmm-parity.nix { inherit self; };
+          runtime-appvm-platforms = pkgs.callPackage ./microvm/runtime-appvm-platforms.nix { inherit self; };
           org-config = pkgs.callPackage ./org-config { inherit self; };
           orin-crosvm-targets = pkgs.callPackage ./orin-crosvm-targets.nix { inherit self; };
           crosvm-shutdown = pkgs.callPackage ./crosvm-shutdown.nix { inherit self; };
