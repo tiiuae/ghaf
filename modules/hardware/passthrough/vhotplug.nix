@@ -9,6 +9,20 @@
 let
   cfg = config.ghaf.hardware.passthrough.vhotplug;
   managerCfg = config.ghaf.hardware.passthrough.deviceManager;
+  usbMassStorage = [
+    { interfaceClass = 8; }
+    { deviceClass = 8; }
+  ];
+  usbSuspendRules =
+    rule:
+    if rule ? skipOnSuspend then
+      [ rule ]
+    else
+      # With first-match routing, only storage allowed by this rule reaches its second copy.
+      [
+        (rule // { deny = (rule.deny or [ ]) ++ usbMassStorage; })
+        (rule // { skipOnSuspend = true; })
+      ];
   inherit (lib)
     mkEnableOption
     mkOption
@@ -248,7 +262,9 @@ in
     };
 
     environment.etc."vhotplug.conf".text = builtins.toJSON {
-      usbPassthrough = cfg.prependUsbRules ++ cfg.usbRules ++ cfg.postpendUsbRules;
+      usbPassthrough = lib.concatMap usbSuspendRules (
+        cfg.prependUsbRules ++ cfg.usbRules ++ cfg.postpendUsbRules
+      );
       inherit (cfg) usbAuthorization;
       pciPassthrough = cfg.pciRules;
       evdevPassthrough = cfg.evdevRules;
