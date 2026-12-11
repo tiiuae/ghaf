@@ -133,6 +133,29 @@ retry() {
   done
   fail "timed out waiting for $*"
 }
+check_audio_capture() (
+  local slot=$1 source=$2
+  # Publish a private test signal so the capture check never needs room audio.
+  remote audio-vm 'systemd-run --quiet --collect --expand-environment=no --unit="$1" -p User=pipewire -p RuntimeMaxSec=45 \
+    -E PATH=/run/current-system/sw/bin -E PIPEWIRE_RUNTIME_DIR=/run/pipewire /run/current-system/sw/bin/bash -c "$2" tone "$1" "$3"' \
+    "$source" 'LC_ALL=C awk "$2" | pw-cat -p --raw --rate=8000 --channels=1 --format=u8 --target=0 \
+      -P "{media.class=Audio/Source node.name=$1 priority.session=1 node.virtual=true}" -' \
+    'BEGIN { for (i=0; i<240000; i++) printf "%c", 128 + 40*sin(i*2*3.14159/8) }'
+  trap 'remote audio-vm "systemctl stop $source.service"' EXIT
+  retry_attempts=5 retry remote "$slot" 'sudo -iu appuser pactl list short sources | cut -f2 | grep -Fx "$1"' "$source"
+  remote "$slot" '
+    # head closes the pipe after two seconds; the final sample check detects short reads.
+    set +o pipefail
+    timeout 8 sudo -iu appuser parec --device="$1" --raw --format=u8 --rate=8000 --channels=1 2>/dev/null |
+      head -c 16000 | od -An -v -tu1 | awk "$2"' "$source" '
+    { for (i=1; i<=NF; i++) {
+        if ($i > 143 && !high) { high=1; cycles++ }
+        if ($i < 113) high=0
+        samples++
+    } }
+    END { exit !(samples == 16000 && cycles >= 1800 && cycles <= 2050) }'
+  echo "PASS: $slot captured the 1 kHz AudioVM test source"
+)
 launcher() {
   # Host CLI changes reach the desktop on the five-minute fallback timer.
   retry_attempts=165 retry gui 'file="${XDG_DATA_HOME:-$HOME/.local/share}/applications/ghaf-runtime-$1.desktop"
@@ -337,6 +360,9 @@ if [[ $phase == online ]]; then
       echo "PASS: AudioVM linked $slot playback to an active output sink"
     fi
   done
+  if jq -e '.system == "x86_64-linux"' /etc/ghaf/runtime-appvm/config.json >/dev/null; then
+    check_audio_capture "${slots[0]}" "$token"
+  fi
   for part in 1 2; do
     [[ $(sed -n "${part}p" "$state/${slots[0]}.identity") != "$(sed -n "${part}p" "$state/${slots[1]}.identity")" ]] || fail "shared IP or credential"
   done
@@ -346,7 +372,7 @@ if [[ $phase == online ]]; then
   done
   remote "${slots[0]}" 'sudo -u appuser tee "/home/appuser/Unsafe share/$1" >/dev/null <<<"$1"' "$token"
   live
-  echo "PASS: distinct CIDs, IPs, credentials, private markers, common EROFS, network, concurrent application windows and launchers"
+  echo "PASS: distinct CIDs, IPs, credentials, private markers, read-only guest stores, network, concurrent application windows and launchers"
   exit
 fi
 [[ -s $state/token ]] || fail "run online on this host first"
@@ -451,7 +477,7 @@ interrupt-delete)
   # Pause the real deletion at the slot lock, after its durable 'deleting' write.
   exec 9>"/run/lock/ghaf-runtime-${slots[0]}.lock"
   flock -x 9
-  systemd-run --quiet --collect --unit=ghaf-test-delete-galculator "$(command -v ghaf-runtime-appvm)" delete galculator
+  systemd-run --quiet --collect --expand-environment=no --unit=ghaf-test-delete-galculator "$(command -v ghaf-runtime-appvm)" delete galculator
   retry jq -e '.galculator.state=="deleting"' "$root/applications.json"
   systemctl stop ghaf-test-delete-galculator.service
   if ctl launch galculator; then fail "app launched during deletion"; fi
