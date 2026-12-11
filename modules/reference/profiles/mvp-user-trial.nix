@@ -49,7 +49,7 @@ in
               comms.enable = true;
               flatpak.enable = true;
               gala.enable = false;
-              media.enable = true;
+              media.enable = !config.ghaf.reference.appvms.ephemeralMedia.enable;
             };
           };
         };
@@ -192,6 +192,10 @@ in
           enable = true;
           business.enable = true;
           chrome.enable = true;
+          ephemeralChrome.enable = lib.mkDefault config.ghaf.profiles.debug.enable;
+          ephemeralMedia.enable = lib.mkDefault (
+            config.ghaf.profiles.debug.enable && (config.ghaf.profiles.laptop-x86.enable or false)
+          );
           comms.enable = true;
           flatpak.enable = true;
           media.enable = true;

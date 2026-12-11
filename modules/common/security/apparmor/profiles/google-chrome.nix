@@ -65,6 +65,12 @@ in
         /run/xdg/pdf/*                                                  rw,
         /run/xdg/image/*                                                rw,
         /run/xdg/video/*                                                rw,
+        ${lib.optionalString config.ghaf.xdgitems.ephemeralMedia.enable ''
+          network vsock stream,
+          ${pkgs.python3}/bin/*                                        ixr,
+          ${pkgs.python3}/lib/**                                       mr,
+          ${lib.getExe pkgs.ghaf-ephemeral-media}                        ixr,
+        ''}
         ${pkgs.systemd}/bin/*                                           ixr,
         ${pkgs.bashInteractive}/bin/*                                   ixr,
         ${pkgs.libressl.nc}/bin/*                                       ixr,
