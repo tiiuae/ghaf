@@ -23,7 +23,7 @@ let
   inherit (config.ghaf.virtualization.microvm) appvm;
 
   # Filter system and enabled app VMs
-  appVms = lib.attrNames (filterAttrs (_: vm: vm.enable) appvm.vms);
+  appVms = lib.attrNames (filterAttrs (_: vm: vm.enable && vm.autostart) appvm.vms);
   sysVms = map (name: removeSuffix "-vm" name) (
     lib.attrNames (
       filterAttrs (
@@ -127,7 +127,13 @@ in
         targets = {
           # Override microvm.nix's default target (default is VMs with autostart)
           microvms = {
-            wants = mkForce (map (name: "microvm@${name}.service") (lib.attrNames config.microvm.vms));
+            wants = mkForce (
+              map (name: "microvm@${name}.service") (
+                builtins.filter (name: appvm.vms.${removeSuffix "-vm" name}.autostart or true) (
+                  lib.attrNames config.microvm.vms
+                )
+              )
+            );
           };
         }
         // optionalAttrs cfg.uiEnabled {

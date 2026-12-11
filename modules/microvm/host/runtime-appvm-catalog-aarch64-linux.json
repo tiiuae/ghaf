@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "id": "galculator",
+      "name": "galculator",
+      "description": "GTK algebraic and RPN calculator",
+      "version": "2.1.4",
+      "system": "aarch64-linux",
+      "entryPoint": "/nix/store/6szrjn9qng0ygd0y5z4qh65jwrlddvyh-galculator-2.1.4/bin/galculator",
+      "outPath": "/nix/store/6szrjn9qng0ygd0y5z4qh65jwrlddvyh-galculator-2.1.4"
+    },
+    {
+      "id": "mousepad",
+      "name": "mousepad",
+      "description": "Simple text editor for Xfce",
+      "version": "0.7.0",
+      "system": "aarch64-linux",
+      "entryPoint": "/nix/store/yqwl394ycd6r1gih1hdl823l2w20rkwy-mousepad-0.7.0/bin/mousepad",
+      "outPath": "/nix/store/yqwl394ycd6r1gih1hdl823l2w20rkwy-mousepad-0.7.0"
+    }
+  ]
+}

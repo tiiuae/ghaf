@@ -164,6 +164,7 @@ export default defineConfig({
                         "ghaf/dev/guides",
                         "ghaf/dev/guides/writing-modules",
                         "ghaf/dev/guides/creating-vms",
+                        "ghaf/dev/guides/runtime-appvms",
                         "ghaf/dev/guides/adding-features",
                         "ghaf/dev/guides/extending-targets",
                         "ghaf/dev/guides/downstream-setup",

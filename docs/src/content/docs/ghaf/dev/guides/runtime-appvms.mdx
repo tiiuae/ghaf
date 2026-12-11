@@ -1,0 +1,61 @@
+---
+title: Install and test runtime AppVMs
+---
+{/*
+SPDX-FileCopyrightText: 2026 TII (SSRC) and the Ghaf contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+*/}
+
+Open the COSMIC App Library with **Super+A** and select **Ghaf App Store** on **Home**, or run `ghaf-runtime-store` in a GUI-VM terminal. The bundled catalog contains **galculator** and **mousepad**. Each installed app gets a dedicated crosvm VM with a private home and writable Nix store. Keep the device online for the initial installation so it can fetch prebuilt packages from the configured binary caches.
+
+The Orin AGX image is `nvidia-jetson-orin-agx-verity-debug`. The generic Intel laptop debug image includes the App Store. Build it from the Ghaf checkout.
+
+```sh
+nix build .#intel-laptop-debug
+```
+
+Laptop slots connect to the AudioVM endpoint for playback and recording. Treat each installed app as having microphone access. The store has no per-app permission prompt. Orin runtime AppVMs have no audio service. Runtime apps have network access for installation and use. USB access requires a device-manager rule and an explicit assignment.
+
+Apps and their private homes belong to the device. Anyone who can use the App Store on that device can launch the same app, read its saved files or uninstall it. This debug configuration is intended for a single desktop user.
+
+The Intel image keeps the standard laptop USB policy. To test USB attachment, add a target-specific device-manager rule matching the approved spare peripheral and allowing the selected runtime VM, such as `rtapp-1-vm`. Install the test app before assigning the peripheral.
+
+## Install and launch two apps
+
+1. In the **galculator** row, click **Install**. The host checks binary-cache availability and free space, then the row shows the current installation step. If installation fails, read the error, restore connectivity or free space as needed, and click **Retry install**. **Cancel installation…** removes the partial installation and releases its assigned slot.
+2. When the row shows **Installed**, click **Launch**. With an initially empty pool, the window title starts with `rtapp-1 ·`.
+3. Click **Install** in the **mousepad** row. Launch **galculator** again while Mousepad installs. When Mousepad shows **Installed**, launch it from its row. Its window title should start with `rtapp-2 ·`, and the calculator should still respond.
+
+The installed app appears on **Home** in the COSMIC App Library with its VM badge. The badge colour identifies the slot. Reinstalling into a different slot changes the colour. The App Store refreshes launchers after installation and removal. Changes made from the host CLI appear at the next desktop sync, within about five minutes. Subsequent launches reuse the assigned VM and work offline after installation.
+
+Each installation saves the dependencies it uses from its read-only base on its private disk, so the app can still launch offline after a host update. Older installations appear as **needs repair**. Click **Retry install** in its row to preserve its dependencies in place. If an earlier update already removed a required file, reconnect to the binary cache and retry.
+
+A catalog refresh can offer a newer build. The App Store shows when an update is available, but an installed app stays on its pinned build, including after a host update. To receive a security fix, save the files you need outside the app’s private home, uninstall it, and install the new version.
+
+The install check includes space for this private copy. The download estimate covers only the packages the guest still needs from the binary cache.
+
+## Verify persistence and deletion
+
+1. In Mousepad, save a test file in your home directory. Close Mousepad, reopen it from the COSMIC launcher and open the file again. To test persistence across a reboot, reboot the device and repeat the check.
+2. Leave Mousepad open. In **Ghaf App Store**, click **Uninstall…** in the **galculator** row and confirm removal. This erases the calculator’s private files and releases its slot. Files saved in its **Unsafe share** folder survive deletion. If a different app takes that slot, it starts with an empty share. The previous files remain in the GUI-VM under `/Shares/Archived galculator (rtapp-1-vm) <uuid>`.
+3. Check that the calculator’s launcher disappears and Mousepad can still edit its file. Reinstalling the calculator should give it a fresh private home.
+
+On the first start after upgrading from an image that tracked shares only by slot, look for existing shared files in `/Shares/Archived unassigned (<slot>) <uuid>`. Earlier images did not record which app created them.
+
+To test a base update on debug hardware, run `tests/microvm/runtime-appvm/test-device.sh online` with an empty inventory. Stage an update that removes a dependency used by one of the installed apps from the slot’s read-only base. Disconnect the upstream network and run `test-device.sh reboot-offline --confirm-reboot`. After the host boots the update, log in to the GUI and run `test-device.sh offline-updated` before restoring connectivity. This checks both windows and requires evidence that a dependency now comes from its private snapshot. Run `test-device.sh cleanup` to remove the test installations.
+
+## Configure capacity and catalog contents
+
+Each installed app reserves one slot until removal, even when it is closed. Eight is the debug image default. Each slot needs its own VM identity, address and system services generated with the image. Unused slots stay stopped. The App Store shows how many slots are occupied. When all eight are occupied, uninstall an app to free one.
+
+Each running slot has two virtual CPUs and up to 1.5 GiB of RAM. The host can reclaim idle guest memory down to 768 MiB. The private store and home use sparse files with limits of 8 GiB and 2 GiB respectively. Eight fully written pairs can consume about 80 GiB on the host. Preflight checks current host and guest free space against the dependencies required by this installation. It does not reserve the remaining space a user could fill later.
+
+Set `ghaf.virtualization.microvm.runtimeAppvm.slotCount` in the target configuration to change capacity when building the image. Before reducing it, remove apps assigned to the slots being retired. On the Ghaf host, run `sudo ghaf-runtime-appvm list` to see each app’s state and assigned VM.
+
+For an Intel laptop, use `x86_64-linux`. For Orin AGX, use `aarch64-linux`. To offer more apps, generate a catalog for the target architecture from the Ghaf checkout. Include every app you want to offer. This example adds Inkscape alongside the two bundled apps.
+
+```sh
+nix run .#ghaf-app-catalog -- --system x86_64-linux galculator mousepad inkscape > catalog.json
+```
+
+Serve the file over HTTPS and set `ghaf.virtualization.microvm.runtimeAppvm.catalogUrl` to its URL in the target configuration. The host refreshes the catalog periodically. Click **Refresh** in **Ghaf App Store** to reload the host’s current list.

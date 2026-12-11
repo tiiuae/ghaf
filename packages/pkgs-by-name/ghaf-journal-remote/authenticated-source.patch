@@ -9,15 +9,23 @@ including during idle periods, in the receiver's event loop.
 
 --- a/src/journal-remote/journal-remote-main.c
 +++ b/src/journal-remote/journal-remote-main.c
-@@ -45,6 +45,7 @@
+@@ -15,6 +15,7 @@
+ #include "fd-util.h"
+ #include "fileio.h"
+ #include "format-util.h"
++#include "gnutls-util.h"
+ #include "hashmap.h"
+ #include "journal-authenticate.h"
+ #include "journal-compression-util.h"
+@@ -46,6 +47,7 @@
  static char *arg_listen_http = NULL;
  static char *arg_listen_https = NULL;
  static char **arg_files = NULL;
-+static char **arg_authenticated_sources = NULL;
++static Hashmap *arg_authenticated_sources = NULL;
  static bool arg_compress = true;
  static bool arg_seal = false;
  static int http_socket = -1, https_socket = -1;
-@@ -66,6 +67,8 @@
+@@ -67,6 +69,8 @@
  static uint64_t arg_max_size = UINT64_MAX;
  static uint64_t arg_n_max_files = UINT64_MAX;
  static uint64_t arg_keep_free = UINT64_MAX;
@@ -26,42 +34,79 @@ including during idle periods, in the receiver's event loop.
 
  static OrderedHashmap *arg_compression = NULL;
 
-@@ -75,6 +78,7 @@
+@@ -76,6 +80,7 @@
  STATIC_DESTRUCTOR_REGISTER(arg_listen_http, freep);
  STATIC_DESTRUCTOR_REGISTER(arg_listen_https, freep);
  STATIC_DESTRUCTOR_REGISTER(arg_files, strv_freep);
-+STATIC_DESTRUCTOR_REGISTER(arg_authenticated_sources, strv_freep);
++STATIC_DESTRUCTOR_REGISTER(arg_authenticated_sources, hashmap_freep);
  STATIC_DESTRUCTOR_REGISTER(arg_gnutls_log, strv_freep);
  STATIC_DESTRUCTOR_REGISTER(arg_key, freep);
  STATIC_DESTRUCTOR_REGISTER(arg_cert, freep);
-@@ -240,6 +244,12 @@
-         _cleanup_(source_freep) RemoteSource *source = source_new(fd, true, TAKE_PTR(hostname), writer);
+@@ -250,6 +255,12 @@
          if (!source)
                  return log_oom();
-+
-+        if (!strv_isempty(arg_authenticated_sources)) {
+
++        if (!hashmap_isempty(arg_authenticated_sources)) {
 +                source->authenticated_source = strjoin("_GHAF_SOURCE=", source->importer.name + STRLEN("CN="));
 +                if (!source->authenticated_source)
 +                        return log_oom();
 +        }
-
++
          log_debug("Added RemoteSource as connection metadata %p", source);
 
-@@ -446,6 +456,13 @@
+         r = build_accept_encoding(&source->encoding);
+@@ -275,6 +286,25 @@
+                 source_free(s);
+                 *connection_cls = NULL;
+         }
++}
++
++/* check_permissions() has already verified the chain. Slot leaf pins are replaced on
++ * reinstall and removed on deletion, including while a streaming POST is still open. */
++static bool active_source_certificate(struct MHD_Connection *connection, const char *name) {
++        const char *path = hashmap_get(arg_authenticated_sources, name);
++        if (!path)
++                return true;
++
++        const union MHD_ConnectionInfo *ci = sym_MHD_get_connection_info(connection, MHD_CONNECTION_INFO_GNUTLS_SESSION);
++        if (!ci || !ci->tls_session)
++                return false;
++
++        unsigned n;
++        const gnutls_datum_t *chain = sym_gnutls_certificate_get_peers(ci->tls_session, &n);
++        _cleanup_free_ char *pin = NULL;
++        size_t size;
++        return chain && n > 0 && read_full_file(path, &pin, &size) >= 0 &&
++                size == chain[0].size && memcmp(pin, chain[0].data, size) == 0;
+ }
+
+ static int process_http_upload(
+@@ -372,6 +402,9 @@
+
+         if (*connection_cls) {
+                 RemoteSource *source = *connection_cls;
++                if (source->authenticated_source &&
++                    !active_source_certificate(connection, source->importer.name + STRLEN("CN=")))
++                        return MHD_NO;
+                 header = sym_MHD_lookup_connection_value(connection, MHD_HEADER_KIND, "Content-Encoding");
+                 if (header) {
+                         Compression c = compression_from_string_harder(header);
+@@ -455,6 +488,14 @@
          }
 
          assert(hostname);
 +
-+        if (!strv_isempty(arg_authenticated_sources)) {
++        if (!hashmap_isempty(arg_authenticated_sources)) {
 +                const char *name = startswith(hostname, "CN=");
 +
-+                if (!name || !strv_contains(arg_authenticated_sources, name))
++                if (!name || !hashmap_contains(arg_authenticated_sources, name) ||
++                    !active_source_certificate(connection, name))
 +                        return mhd_respond(connection, MHD_HTTP_FORBIDDEN, "Unknown journal source.");
 +        }
 
          r = request_meta(connection_cls, fd, TAKE_PTR(hostname));
          if (r == -ENOMEM)
-@@ -966,6 +983,31 @@
+@@ -942,6 +983,38 @@
                          }
                          break;
 
@@ -81,23 +126,30 @@ including during idle periods, in the receiver's event loop.
 +                                arg_max_file_usec = 0;
 +                        break;
 +
-+                OPTION_LONG("authenticated-source", "NAME", "Allow a certificate DN CN=NAME and stamp _GHAF_SOURCE"):
-+                        if (isempty(opts.arg) || strlen(opts.arg) > 63 || opts.arg[0] == '-' ||
-+                            strspn(opts.arg, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(opts.arg))
-+                                return log_error_errno(SYNTHETIC_ERRNO(EINVAL), "Invalid authenticated source name.");
-+                        r = strv_extend(&arg_authenticated_sources, opts.arg);
-+                        if (r < 0)
++                OPTION_LONG("authenticated-source", "NAME[:DER_FILE]", "Allow certificate DN CN=NAME, optionally pinned to a DER leaf"):
++                {
++                        _cleanup_free_ char *name = strndup(opts.arg, strcspn(opts.arg, ":"));
++                        if (!name)
 +                                return log_oom();
++                        const char *path = strchr(opts.arg, ':');
++                        if (isempty(name) || strlen(name) > 63 || name[0] == '-' ||
++                            strspn(name, "abcdefghijklmnopqrstuvwxyz0123456789-") != strlen(name) ||
++                            (path && !path_is_absolute(path + 1)))
++                                return log_error_errno(SYNTHETIC_ERRNO(EINVAL), "Invalid authenticated source: %s", opts.arg);
++                        r = hashmap_put_strdup(&arg_authenticated_sources, name, path ? path + 1 : NULL);
++                        if (r < 0)
++                                return log_error_errno(r, "Failed to add authenticated source '%s': %m", name);
 +                        break;
++                }
 +
                  OPTION_LONG("key", "FILENAME", "SSL key in PEM format (default: \"" PRIV_KEY_FILE "\")"):
                          r = free_and_strdup_warn(&arg_key, opts.arg);
                          if (r < 0)
-@@ -1106,6 +1148,13 @@
+@@ -1085,6 +1158,13 @@
                  arg_trust = mfree(arg_trust);
          }
 
-+        if (!strv_isempty(arg_authenticated_sources) &&
++        if (!hashmap_isempty(arg_authenticated_sources) &&
 +            (!arg_listen_https || https_socket >= 0 || http_socket >= 0 || sd_listen_fds(false) != 0 ||
 +             arg_listen_http || arg_listen_raw || arg_url || type_a || arg_trust_all || !arg_trust ||
 +             arg_split_mode != JOURNAL_WRITE_SPLIT_NONE || !arg_output))
@@ -107,15 +159,15 @@ including during idle periods, in the receiver's event loop.
          log_debug("Full config: SplitMode=%s Key=%s Cert=%s Trust=%s",
                    journal_write_split_mode_to_string(arg_split_mode),
                    strna(arg_key),
-@@ -1163,6 +1212,7 @@
+@@ -1142,6 +1222,7 @@
          _unused_ _cleanup_(notify_on_cleanup) const char *notify_message = NULL;
          _cleanup_(erase_and_freep) char *key = NULL;
          _cleanup_free_ char *cert = NULL, *trust = NULL;
 +        usec_t maintenance_interval = USEC_INFINITY, next_maintenance = 0;
          int r;
 
-         log_setup();
-@@ -1202,6 +1252,12 @@
+         COMPRESS_DEFAULT_NOTE;
+@@ -1189,6 +1270,12 @@
          s.metrics.max_size = arg_max_size;
          s.metrics.keep_free = arg_keep_free;
          s.metrics.n_max_files = arg_n_max_files;
@@ -128,7 +180,7 @@ including during idle periods, in the receiver's event loop.
 
          r = create_remoteserver(&s, key, cert, trust);
          if (r < 0)
-@@ -1219,13 +1275,32 @@
+@@ -1206,13 +1293,32 @@
          notify_message = notify_start(NOTIFY_READY_MESSAGE, NOTIFY_STOPPING_MESSAGE);
 
          while (s.active) {

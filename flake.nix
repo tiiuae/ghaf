@@ -161,6 +161,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    ghaf-runtime-appvm = {
+      url = "github:tiiuae/ghaf-runtime-appvm";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     logseald = {
       url = "github:tiiuae/ghaf-logseald";
       inputs.nixpkgs.follows = "nixpkgs";

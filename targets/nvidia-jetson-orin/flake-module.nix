@@ -254,6 +254,7 @@ let
           hardwareModule = self.nixosModules.hardware-nvidia-jetson-orin-agx;
           extraModules = orinVerityModules;
           extraConfig = {
+            virtualization.microvm.runtimeAppvm.enable = variant == "debug";
             reference.profiles.mvp-orinuser-trial.enable = true;
             partitioning.verity = {
               enable = true;

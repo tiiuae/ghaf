@@ -23,6 +23,7 @@
       ./sysvms/dispvm.nix
       ./sysvms/adminvm.nix
       ./appvm.nix
+      ./host/runtime-appvm-desktop.nix
       ./sysvms/guivm.nix
       ./sysvms/audiovm.nix
       ./sysvms/idsvm/idsvm.nix
