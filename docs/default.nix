@@ -64,6 +64,6 @@ buildNpmPackage (_finalAttrs: {
     runHook postInstall
   '';
 
-  npmDepsHash = "sha256-3qo8m//HrajMVrkOR07yJbvuXgzoIsWLF5v5LYnASnc=";
+  npmDepsHash = "sha256-D9llX3ss0L1N3jHh2Mh9JznrKRtcn/NWdtWGwCn1a6w=";
 
 })
