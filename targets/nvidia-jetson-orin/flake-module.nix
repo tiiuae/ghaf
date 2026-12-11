@@ -113,6 +113,47 @@ let
     ];
   };
 
+  # USB devices available to the accelerated GUI VM. The Logitech receiver
+  # stays on the host evdev path because Orin USB host interrupt-IN is broken.
+  acceleratedGuivmUsbRules = [
+    {
+      description = "USB Devices for GUIVM";
+      targetVm = "gui-vm";
+      allow = [
+        {
+          interfaceClass = 3;
+          interfaceProtocol = 1;
+          description = "HID Keyboard";
+        }
+        {
+          interfaceClass = 3;
+          interfaceProtocol = 2;
+          description = "HID Mouse";
+        }
+        {
+          interfaceClass = 11;
+          description = "Chip/SmartCard (e.g. YubiKey)";
+        }
+        {
+          interfaceClass = 8;
+          interfaceSubclass = 6;
+          description = "Mass Storage - SCSI (USB drives)";
+        }
+        {
+          interfaceClass = 17;
+          description = "USB-C alternate modes supported by device";
+        }
+      ];
+      deny = [
+        {
+          vendorId = "046d";
+          productId = "c52b";
+          description = "Logitech Unifying Receiver: evdev-only on Orin (usb-host interrupt-IN broken)";
+        }
+      ];
+    }
+  ];
+
   # Non-verity Orin configurations using mkGhafConfiguration
   target-configs = [
     # ============================================================
@@ -128,6 +169,23 @@ let
       extraModules = commonModules;
       extraConfig = {
         reference.profiles.mvp-orinuser-trial.enable = true;
+      };
+    })
+
+    (ghaf-configuration {
+      name = "nvidia-jetson-orin-agx-accelerated-guivm";
+      inherit system;
+      profile = "orin";
+      hardwareModule = self.nixosModules.hardware-nvidia-jetson-orin-agx;
+      variant = "debug";
+      extraModules = commonModules;
+      extraConfig = {
+        reference.profiles.mvp-orinuser-trial.enable = true;
+        # The combined GUI VM owns GPU and display passthrough.
+        hardware.nvidia.passthroughs.gui_vm.enable = true;
+        hardware.nvidia.passthroughs.gpu_vm.enable = lib.mkForce false;
+        hardware.nvidia.passthroughs.disp_vm.enable = lib.mkForce false;
+        hardware.passthrough.usb.guivmRules = lib.mkForce acceleratedGuivmUsbRules;
       };
     })
 
@@ -186,6 +244,38 @@ let
         };
       };
     })
+
+    (
+      ghaf-configuration {
+        name = "nvidia-jetson-orin-nx-accelerated-guivm";
+        inherit system;
+        profile = "orin";
+        hardwareModule = self.nixosModules.hardware-nvidia-jetson-orin-nx;
+        variant = "debug";
+        extraModules = commonModules;
+        extraConfig = {
+          reference.profiles.mvp-orinuser-trial.enable = true;
+          # The combined GUI VM owns GPU and display passthrough.
+          hardware.nvidia.passthroughs.gui_vm.enable = true;
+          hardware.nvidia.passthroughs.gpu_vm.enable = lib.mkForce false;
+          hardware.nvidia.passthroughs.disp_vm.enable = lib.mkForce false;
+          # NX boots from NVMe; pass the image separately to the flash script.
+          hardware.nvidia.orin.flashScriptOverrides.appPartitionSizeBytes = 34359738368;
+          hardware.passthrough.usb.guivmRules = lib.mkForce acceleratedGuivmUsbRules;
+        };
+        vmConfig = {
+          sysvms.netvm = {
+            vcpu = 4;
+            mem = 2048;
+          };
+          sysvms.guivm.mem = 4096;
+        };
+      }
+      # Match the regular NX target's working NVIDIA flash.sh flow.
+      // {
+        useStandardNxFlashScript = true;
+      }
+    )
 
     # ============================================================
     # Release Configurations
@@ -462,6 +552,14 @@ let
     ++ (map (t: generate-luks-uki (generate-nodemoapps t)) luksable-target-configs);
   crossTargets = map generate-cross-from-x86_64 targets;
 
+  # Use the regular NX board and NVMe flash configuration for the accelerated
+  # GUI VM target. Its image layout is compatible with the regular 32 GiB APP
+  # partition; only the flashed system image differs.
+  nxRegularDebugCrossTarget = lib.findFirst (
+    t: t.name == "nvidia-jetson-orin-nx-debug-from-x86_64"
+  ) null crossTargets;
+  flashConfigTarget = t: if t.useStandardNxFlashScript or false then nxRegularDebugCrossTarget else t;
+
   flashTarget =
     t: qspiOnly:
     let
@@ -633,7 +731,7 @@ in
             t:
             #Note: secureTarget does not toggle between secureboot on/off!!
             lib.nameValuePair "${t.name}-flash-script" (
-              lazyPackage "${t.name}-flash-script" (flashTarget t false)
+              lazyPackage "${t.name}-flash-script" (flashTarget (flashConfigTarget t) false)
             )
           ) flashCrossTargets
         )
