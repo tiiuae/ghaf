@@ -735,7 +735,9 @@ in
       default = true;
       description = ''
         Whether to enable USB device suspend and resume.
-        When enabled, all USB devices are detached from VMs on suspend and re-attached on resume.
+        When enabled, USB mass storage stays attached to its VM by default. Other USB devices are
+        detached on suspend and reattached on resume. A passthrough rule can override
+        this behavior with `skipOnSuspend`.
       '';
     };
   };
