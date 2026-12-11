@@ -13,9 +13,12 @@
 let
   storeOnDiskEnabled = globalConfig.storage.storeOnDisk.enable or false;
   isCrosvm = config.microvm.hypervisor == "crosvm";
-  # Each VM only has access ot its own closure paths
+  # Each VM only has access to its own closure paths.
   closure = pkgs.closureInfo { rootPaths = [ config.system.build.toplevel ]; };
-  storeArg = "/nix/store:paths=${closure}/store-paths";
+  # A guest running Nix also needs the registration file for its boot closure.
+  paths =
+    if config.nix.enable then pkgs.buildPackages.writeClosure [ closure ] else "${closure}/store-paths";
+  storeArg = "/nix/store:paths=${paths}";
 in
 {
   _file = ./store-pmem-ext2.nix;
