@@ -493,11 +493,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796978178,
-        "narHash": "sha256-TkLk2dcS+xrnOk+nzGVXwDS+Q2NWoQ4SkLbz7Q47Z3A=",
+        "lastModified": 1796990504,
+        "narHash": "sha256-AwGTsMANCa2LSW8GcNINONbBnSmv30oUWm5bGjWe1vQ=",
         "owner": "tiiuae",
         "repo": "ghaf-givc",
-        "rev": "32b6471641da62c90339859d44e0a10cccd394cf",
+        "rev": "1329f48d780bc0e9282cbfc0d7149676789438a3",
         "type": "github"
       },
       "original": {
