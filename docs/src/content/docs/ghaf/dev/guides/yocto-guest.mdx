@@ -1,0 +1,244 @@
+---
+title: "Integrating Yocto Layers"
+---
+{/*
+SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+*/}
+
+# Integrating Yocto Layers
+
+Keep your application recipes in your own Yocto layers. Add Ghaf's `meta-ghaf`
+to the same BitBake build and produce an ARM64 ext4 root filesystem. Ghaf
+takes that file as a Nix input, supplies the kernel and starts `yocto-vm`
+with Crosvm on Jetson AGX Orin.
+
+This example uses Poky Scarthgap (tested with 5.0.12), an x86_64 Linux build
+host and the 32 GB AGX debug target. It assumes your layer `meta-product`
+provides a package called `product-agent` with a systemd unit called
+`product-agent.service`. Substitute your layer, **binary package** and
+unit names throughout.
+
+## Add your layers to a guest build
+
+Use a separate build directory so your board image keeps its original machine
+and distro settings. Start in the Ghaf checkout with Poky and your layer in
+sibling directories. Adjust the paths for your workspace.
+
+```sh
+export GHAF="$PWD"
+cd ..
+source poky/oe-init-build-env build-ghaf
+bitbake-layers add-layer "$GHAF/meta-ghaf"
+bitbake-layers add-layer "$GHAF/../meta-product"
+bitbake-layers create-layer --add-layer ../meta-product-ghaf
+mkdir -p ../meta-product-ghaf/recipes-core/images
+bitbake-layers show-layers
+```
+
+Add any prerequisite layers before `meta-product`. If you already have a
+Scarthgap guest build, add only the missing layers. Create the
+`meta-product-ghaf` layer once and keep it in your product repository.
+Register it with `bitbake-layers add-layer` in subsequent build directories.
+
+The Ghaf configuration selects `qemuarm64` for the userspace ABI, systemd
+and a serial console. Check recipes with `COMPATIBLE_MACHINE` restrictions,
+board-specific overrides or dependencies on physical devices. Split
+portable applications into their own package group if the board image also
+installs a bootloader, kernel, GPU drivers or firmware.
+
+## Compose the guest image
+
+Put the image recipe in `meta-product-ghaf` so your board builds can still
+parse `meta-product` without `meta-ghaf`. From the build directory, create
+the recipe below. You can substitute an existing package group for
+`product-agent` to bring in several applications at once.
+
+```sh
+cat > ../meta-product-ghaf/recipes-core/images/product-ghaf-image.bb <<'EOF'
+require recipes-core/images/ghaf-image-minimal.bb
+IMAGE_INSTALL:append = " product-agent"
+EOF
+```
+
+The base image includes `ghaf-guest` and `givc-agent`. Enable your own
+service in its recipe as usual. Add `RequiresMountsFor=/data` to the
+service's `[Unit]` section if it writes persistent state. Create its data
+directory with the appropriate owner at boot. Keep executables in the
+image and temporary files under `/run`.
+
+### If you maintain your own base image
+
+For an image with a custom package policy, make a guest variant in your
+layer. Select `IMAGE_FSTYPES = "ext4"` before inheriting the image class.
+Carry over these settings from `ghaf-image-minimal.bb` in that variant.
+
+```text
+IMAGE_FEATURES = "read-only-rootfs"
+EXTRA_IMAGE_FEATURES = ""
+IMAGE_INSTALL:append = " ghaf-guest givc-agent"
+BAD_RECOMMENDATIONS += "kernel-module-*"
+KERNEL_DEPLOY_DEPEND = ""
+```
+
+Review any image features you need to retain. Remove explicit board kernel
+and WIC dependencies. Keep systemd, systemd-networkd and the shell utilities
+used by `ghaf-guest`. Its network generator reads the address, gateway and
+static neighbors from the kernel command line. Disable competing DHCP
+clients on the virtio interface. Preserve `ghaf-guest.service` for readiness
+and serial shutdown.
+
+## Build and inspect the artifact
+
+From the Yocto build directory, build the image and confirm all three
+packages appear in the manifest.
+
+```sh
+bitbake -r "$GHAF/meta-ghaf/conf/agx.conf" product-ghaf-image
+deploy=tmp/deploy/images/qemuarm64
+image="$deploy/product-ghaf-image-qemuarm64.rootfs"
+grep -E '^(ghaf-guest|givc-agent|product-agent) ' "$image.manifest"
+export YOCTO_ROOTFS="$(realpath "$image.ext4")"
+test -s "$YOCTO_ROOTFS"
+```
+
+If your distro changes the deploy directory or image naming, use the
+corresponding uncompressed ext4 filesystem. A partitioned WIC image cannot
+be mounted as the guest root. When BitBake and Nix run on different
+machines, transfer the resolved file and set `YOCTO_ROOTFS` to its absolute
+path on the Nix host. Keep credentials out of the image and the Nix store.
+
+## Attach the image to Ghaf
+
+Run the following in the same shell. The first build produces the Crosvm
+runner so you can check the integration before building the full host image.
+Run it from a checkout that contains the same `meta-ghaf` revision used
+by BitBake.
+
+```sh
+cd "$GHAF"
+target='
+  let
+    ghaf = builtins.getFlake (toString ./.);
+    agx = ghaf.nixosConfigurations.nvidia-jetson-orin-agx-debug-from-x86_64;
+  in (agx.extendModules {
+    modules = [
+      {
+        ghaf.virtualization.microvm.yocto = {
+          rootfs = builtins.path {
+            path = builtins.toPath (builtins.getEnv "YOCTO_ROOTFS");
+            name = "yocto.ext4";
+          };
+          givc.enable = true;
+          givc.services = [ "ghaf-guest.service" "product-agent.service" ];
+        };
+      }
+    ];
+  }).config'
+
+nix build --impure --out-link result-runner \
+  --expr "($target).microvm.vms.yocto-vm.evaluatedConfig.config.microvm.declaredRunner"
+```
+
+`givc.services` lists the units AdminVM can manage. It does not install
+or enable them. Management requires AdminVM, mutual TLS and GIVC access
+control. Ghaf attaches credentials and agent configuration as separate
+read-only disks at boot. For an unmanaged guest, omit both `givc` lines
+to leave the agent inactive.
+
+Build the AGX system image from the same configuration.
+
+```sh
+nix build --impure --out-link result-agx --expr "($target).system.build.ghafImage"
+```
+
+The shell example uses `--impure` to import a local artifact. In a
+[downstream target](/ghaf/dev/guides/extending-targets), put the same
+`ghaf.virtualization.microvm.yocto` settings in a host module. Supply
+`rootfs` as a Nix path or a pinned build output such as
+`pkgs.fetchurl { inherit url hash; }` using your artifact URL and hash.
+A plain string containing a host filename is rejected.
+
+The default guest has one vCPU and 512 MiB of RAM. The AGX target needs
+NetVM as the direct gateway, static ARP and MAC/IP filtering. Reserve
+`192.168.100.254` and `02:AD:00:00:00:FE` for this guest.
+
+## Verify the deployed guest
+
+Follow the [AGX installation procedure](/ghaf/dev/ref/build_and_run) for
+the matching 32 GB debug flash script. At the flash step, supply the whole
+output directory with `-s "$(realpath result-agx)"` so the script can read
+the partition metadata and the compressed disk image. Flashing replaces
+the installed system.
+
+On the Ghaf host, check the service and the console for this VM invocation.
+
+```sh
+systemctl is-active microvm@yocto-vm.service
+id=$(systemctl show microvm@yocto-vm.service -p InvocationID --value)
+journalctl -b "_SYSTEMD_INVOCATION_ID=$id" --no-pager -o cat
+```
+
+Look for `Ghaf Yocto guest ready on aarch64 with systemd`. The guest checks
+that `/` is read-only, `/nix/store` is absent and `/data` is writable.
+Check your application's own health separately. After a controlled restart,
+the previous boot ID should match the last current boot ID.
+
+| Guest mount | Backing storage | Update behavior |
+| --- | --- | --- |
+| `/` | Yocto ext4 on `/dev/vda` | Replaced when you deploy a new rootfs |
+| `/data` | `/dev/vdb` backed by `/persist/storagevm/img/yocto-vm.img` | Preserved across guest restarts and Ghaf A/B updates |
+
+`dataSize` sets the initial disk size in MiB (default 4096). Changing it
+does not resize an existing disk. Setting `rootfs = null` disables the VM
+and leaves its data on the host.
+
+## Launch a Wayland application
+
+For a graphical guest, change the `require` line in `product-ghaf-image.bb`
+to `require recipes-core/images/ghaf-image-graphical.bb`. Keep your package
+list and rebuild from the Yocto build directory.
+
+```sh
+bitbake -r "$GHAF/meta-ghaf/conf/agx-graphical.conf" product-ghaf-image
+```
+
+Resolve `YOCTO_ROOTFS` again because the deploy symlink now points to a new
+file. Keep GIVC enabled and add this list inside the `yocto` block above.
+Rebuild and deploy the extended target.
+
+```nix
+applications = [
+  {
+    name = "yocto-chime";
+    desktopName = "Yocto Chime";
+    exec = "/usr/bin/yocto-chime";
+    icon = "audio-volume-high";
+  }
+];
+```
+
+Launch **Yocto Chime** from GUIVM to test the window and playback.
+Replace the example with your packaged Wayland client. Use a unique
+lowercase name made of letters, digits and hyphens, starting with a
+letter or digit. Set `exec` to one executable under `/usr/bin`. Package a
+wrapper there if the application needs fixed arguments.
+
+The client runs as `ghaf-app` with software rendering. Waypipe forwards
+Wayland over vsock to GUIVM, which retains the GPU. ALSA playback goes
+to GUIVM's PipeWire session. The guest has no GPU passthrough or microphone
+access through this connection.
+
+## Ship an update
+
+Rebuild the Yocto image, update the pinned artifact and rebuild Ghaf.
+For [verified Orin A/B updates](/ghaf/dev/guides/orin-secure-ab-testing),
+enable `verity.enable = true;` inside the `yocto` block on a Secure Boot
+target with host verity and secure updates enabled. Ghaf generates the
+guest hash tree and initrd from the ext4 file. The guest mounts the
+verified root through `/dev/dm-0`.
+
+The default boot health check waits for the current guest's readiness
+message and, when managed, an active GIVC agent. Keep application data
+compatible with the previous release because rolling back the root image
+leaves `/data` in place.
