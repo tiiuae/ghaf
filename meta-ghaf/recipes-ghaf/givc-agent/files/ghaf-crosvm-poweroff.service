@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+
+[Unit]
+Description=Power off the Ghaf Crosvm guest
+
+[Service]
+Type=exec
+# Let the GIVC request finish before systemd stops the agent.
+ExecStart=/usr/bin/systemctl start --no-block --job-mode=replace-irreversibly poweroff.target

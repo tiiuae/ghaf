@@ -1,0 +1,11 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+set -eu
+
+# The GIVC system agent starts transient services as root. Drop privileges
+# before Waypipe connects and keep the agent credentials out of the app.
+exec setpriv --reuid=ghaf-app --regid=ghaf-app --clear-groups --no-new-privs --reset-env \
+  env XDG_RUNTIME_DIR=/run/ghaf-app SDL_VIDEODRIVER=wayland SDL_AUDIODRIVER=alsa \
+  ALSA_CONFIG_PATH=/run/givc-agent/alsa.conf \
+  /run/givc-agent/waypipe --compress none --no-gpu --vsock -s "$1" server -- "$2"
