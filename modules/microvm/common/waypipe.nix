@@ -19,23 +19,8 @@ let
     getExe'
     ;
 
-  # CID values - use option values if set, otherwise look up from hosts
-  cid = cfg.vmCid;
-  guivmCID = cfg.guivmCid;
-
-  waypipePort = cfg.waypipeBasePort + cid;
-  waypipeBaseCmd =
-    let
-      socket =
-        if cfg.serverSocketPath != null then
-          "-s ${cfg.serverSocketPath}"
-        else
-          "--vsock -s ${toString waypipePort}";
-    in
-    "${getExe pkgs.waypipe} --compress none --no-gpu ${socket}";
-  waypipeBorder = strings.optionalString (
-    cfg.waypipeBorder && cfg.vm.borderColor != null
-  ) "--border \"${cfg.vm.borderColor}\"";
+  connection = import ./waypipe-connection.nix { inherit pkgs lib cfg; };
+  inherit (connection) waypipeBaseCmd;
 
   # Used to run a short-lived Waypipe server for one off connections (e.g. for running a single app through Waypipe)
   runWaypipe = pkgs.writeScriptBin "run-waypipe" ''
@@ -139,7 +124,7 @@ in
       description = "Waypipe base port number for AppVMs";
       type = types.int;
       readOnly = true;
-      default = 1100;
+      default = connection.basePort;
     };
 
     serverSocketPath = mkOption {
@@ -160,39 +145,8 @@ in
         hardware.graphics.enable = true;
 
         ghaf.waypipe = {
-          waypipeClientService = {
-            enable = true;
-            description = "Waypipe Client Service For ${cfg.vm.name}";
-            serviceConfig = {
-              Type = "simple";
-              Restart = "always";
-              RestartSec = "1";
-              ExecStart =
-                let
-                  titlePrefix = ''--title-prefix "${cfg.vm.name} · "'';
-                  secctx = "--secctx \"${cfg.vm.name}\"";
-                in
-                ''
-                  ${waypipeBaseCmd} ${titlePrefix} ${secctx} ${waypipeBorder} client
-                '';
-            };
-            startLimitIntervalSec = 0;
-            partOf = [ "ghaf-session.target" ];
-            wantedBy = [ "ghaf-session.target" ];
-          };
-
-          proxyService = {
-            enable = true;
-            description = "vsockproxy for ${cfg.vm.name}";
-            serviceConfig = {
-              Type = "simple";
-              Restart = "always";
-              RestartSec = "1";
-              ExecStart = "${getExe pkgs.vsockproxy} ${toString waypipePort} ${toString guivmCID} ${toString waypipePort} ${toString cid}";
-            };
-            startLimitIntervalSec = 0;
-            wantedBy = [ "multi-user.target" ];
-          };
+          inherit (connection) waypipeClientService;
+          proxyService = connection.proxy connection.waypipePort;
         };
       }
 
