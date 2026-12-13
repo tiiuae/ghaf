@@ -29,7 +29,7 @@ let
         if vmConfig != null then vmConfig.microvm.socket else "microvm.sock"
       }";
     }
-  ) config.microvm.vms;
+  ) (lib.ghaf.vm.nixosVms config.microvm.vms);
   crosvmPciVms = lib.filter (
     vm: vm.type == "crosvm" && lib.any (rule: (rule.targetVm or null) == vm.name) cfg.pciRules
   ) cfg.vms;

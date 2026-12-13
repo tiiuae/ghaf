@@ -91,9 +91,12 @@ let
       let
         vmConfig = lib.ghaf.vm.getConfig v;
       in
-      vmConfig != null
-      && vmConfig.ghaf.services.power-manager.vm.enable
-      && vmConfig.ghaf.services.power-manager.vm.powerOffOnSuspend
+      (v.evaluatedConfig.external.powerOffOnSuspend or false)
+      || (
+        vmConfig != null
+        && vmConfig.ghaf.services.power-manager.vm.enable
+        && vmConfig.ghaf.services.power-manager.vm.powerOffOnSuspend
+      )
     ) config.microvm.vms
   );
 

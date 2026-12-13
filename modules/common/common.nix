@@ -101,7 +101,7 @@ in
       vms = mkOption {
         type = types.listOf types.str;
         default = [ ];
-        description = "List of VMs currently enabled.";
+        description = "Enabled Ghaf VMs that participate in GIVC registration.";
       };
       adminHost = mkOption {
         type = types.nullOr types.str;
@@ -240,7 +240,7 @@ in
         ] config)
         {
           common = {
-            vms = builtins.attrNames config.microvm.vms;
+            vms = builtins.attrNames (lib.ghaf.vm.nixosVms config.microvm.vms);
             adminHost =
               let
                 adminHosts = lib.lists.remove "" (
