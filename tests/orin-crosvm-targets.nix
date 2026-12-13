@@ -75,6 +75,7 @@ let
     }
   ) baseTargets;
 
+  yoctoImage = runCommand "yocto-fixture.ext4" { } "truncate -s 2M $out";
   agx = hostConfig baseTargets.nvidia-jetson-orin-agx-release;
   agxNetVm = agx.microvm.vms."net-vm".evaluatedConfig.config;
   agxNetService = agx.systemd.services."microvm@net-vm";
@@ -129,6 +130,86 @@ let
     }).config;
 
   assertions = targetAssertions ++ [
+    {
+      name = "Yocto uses the AGX lifecycle and NetVM without registering for GIVC or device passthrough";
+      ok =
+        let
+          host =
+            (baseTargets.nvidia-jetson-orin-agx-debug.extendModules {
+              modules = [
+                {
+                  ghaf.virtualization.microvm.yocto.rootfs = yoctoImage;
+                  # Orin disables suspend by default. Exercise the optional hooks here.
+                  ghaf.services.power-manager.enable = lib.mkForce true;
+                  ghaf.services.power-manager.suspend.enable = lib.mkForce true;
+                }
+              ];
+            }).config;
+          unit = host.systemd.services."microvm@yocto-vm";
+          tap = host.microvm.vms.yocto-vm.evaluatedConfig.external.networking;
+          net = host.microvm.vms.net-vm.evaluatedConfig.config;
+          admin = host.microvm.vms.admin-vm.evaluatedConfig.config;
+        in
+        !(baseTargets.nvidia-jetson-orin-agx-debug.config.microvm.vms ? yocto-vm)
+        && host.systemd.services ? install-microvm-yocto-vm
+        && lib.elem "microvm@yocto-vm.service" host.systemd.targets.microvms.wants
+        && lib.elem "microvm@net-vm.service" unit.after
+        && lib.elem "firewall.service" unit.requires
+        && unit.serviceConfig.Slice == "system-appvms-yocto.slice"
+        && lib.elem "pre-sleep-poweroff@yocto-vm.service" host.systemd.targets.pre-sleep-actions.wants
+        && lib.elem "post-resume-poweroff@yocto-vm.service" host.systemd.targets.post-resume-actions.wants
+        && lib.hasInfix "Address=${tap.ipv4}" net.systemd.network.networks."10-ethint0".extraConfig
+        && lib.hasInfix "-i tap-yocto-vm -p IPv4 ! --ip-src ${tap.ipv4} -j DROP" host.networking.firewall.extraCommands
+        && !(host.systemd.services ? ghaf-crosvm-shutdown-yocto-vm)
+        && !(host.systemd.services ? vsockproxy-yocto-vm)
+        && !(host.systemd.services ? vsockproxy-yocto-audio)
+        && !(lib.elem "givc-yocto-vm.service" admin.givc.admin.services)
+        && lib.all (agent: agent.name != "yocto-vm") host.givc.tls.agents
+        && !(lib.elem "yocto-vm" host.ghaf.common.vms)
+        && !(host.ghaf.networking.hosts ? yocto-vm)
+        && host.ghaf.hardware.passthrough.deviceManager.backend == "ghaf-device-manager"
+        && lib.all (vm: vm.name != "yocto-vm") host.ghaf.hardware.passthrough.vhotplug.vms;
+    }
+    {
+      name = "Managed Yocto registers as a system VM with TLS, limited registration and ordered shutdown";
+      ok =
+        let
+          host =
+            (baseTargets.nvidia-jetson-orin-agx-verity-luks-debug.extendModules {
+              modules = [
+                {
+                  ghaf.virtualization.microvm.yocto = {
+                    rootfs = yoctoImage;
+                    givc.enable = true;
+                    verity.enable = true;
+                  };
+                }
+              ];
+            }).config;
+          vm = host.microvm.vms.yocto-vm.evaluatedConfig;
+          admin = host.microvm.vms.admin-vm.evaluatedConfig.config;
+          unit = host.systemd.services."microvm@yocto-vm";
+          rules = lib.filter (r: lib.elem "yocto-vm" r.from) admin.givc.admin.accessControl.adminRules;
+        in
+        lib.elem "microvm@yocto-vm.service" host.givc.host.capabilities.vmServices.systemVms
+        && lib.elem "givc-yocto-vm.service" admin.givc.admin.services
+        && lib.any (
+          agent: agent.name == "yocto-vm" && agent.addr == vm.external.networking.ipv4
+        ) host.givc.tls.agents
+        &&
+          lib.hasInfix "Address=${vm.external.networking.ipv4}"
+            admin.systemd.network.networks."10-ethint0".extraConfig
+        && rules != [ ]
+        && lib.all (r: r.permittedRequests == [ "RegisterService" ]) rules
+        && lib.elem "yocto-vm" host.ghaf.boot-health.requiredVmNames
+        && lib.elem "microvm@yocto-vm.service" host.systemd.services.ghaf-boot-health.after
+        && lib.elem "givc-key-setup.service" unit.requires
+        && lib.elem "givc-key-setup.service" unit.after
+        && lib.elem "microvm@admin-vm.service" unit.after
+        && host.systemd.services ? ghaf-crosvm-shutdown-yocto-vm
+        && lib.elem "ghaf-crosvm-poweroff.service" vm.external.givcServices
+        && !(lib.elem "yocto-vm" host.ghaf.common.vms);
+    }
     {
       name = "Orin hosts retain the JetPack kernel and guests follow the Nixpkgs default";
       ok = lib.all (
