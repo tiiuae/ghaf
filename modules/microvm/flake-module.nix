@@ -22,6 +22,7 @@
       ./sysvms/gpuvm.nix
       ./sysvms/dispvm.nix
       ./sysvms/adminvm.nix
+      ./android.nix
       ./appvm.nix
       ./sysvms/guivm.nix
       ./sysvms/audiovm.nix
