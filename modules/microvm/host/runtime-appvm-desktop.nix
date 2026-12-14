@@ -95,24 +95,22 @@ in
         serviceConfig = {
           Type = "oneshot";
           User = "ghaf-runtime-catalog";
-          DynamicUser = true;
+          ProtectSystem = "strict";
+          PrivateTmp = true;
+          NoNewPrivileges = true;
           ReadWritePaths = [ catalogDir ];
           UMask = "0022";
         };
         path = [
           pkgs.curl
-          pkgs.jq
+          pkgs.ghaf-runtime-appvm
         ];
         script = ''
           tmp=$(mktemp "${catalogDir}/.catalog-XXXXXX")
           trap 'rm -f "$tmp"' EXIT
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
             --max-time 120 --max-filesize 4194304 -o "$tmp" ${lib.escapeShellArg cfg.catalogUrl}
-          jq -e '(.schemaVersion == 1) and (.apps | type == "array") and
-            all(.apps[];
-              ([.id,.name,.description,.version,.system,.entryPoint,.outPath] | all(type == "string")) and
-              (.id | test("^[A-Za-z0-9][A-Za-z0-9._+-]{0,127}$")))
-            and ([.apps[].id] | length == (unique | length))' "$tmp" > /dev/null
+          ghaf-runtime-appvm validate "$tmp"
           chmod 644 "$tmp"
           mv -T "$tmp" "${catalogDir}/catalog.json"
         '';

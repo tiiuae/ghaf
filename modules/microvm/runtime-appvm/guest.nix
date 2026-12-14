@@ -114,20 +114,18 @@ in
         RemainAfterExit = true;
       };
       script = ''
-        for param in $(cat /proc/cmdline); do
-          case "$param" in
-            ghafRuntimeRegistration=*)
-              exec ${config.nix.package}/bin/nix-store --load-db < "''${param#*=}"
-              ;;
-          esac
-        done
-        exit 1
+        param=$(${pkgs.gnugrep}/bin/grep -o 'ghafRuntimeRegistration=[^ ]*' /proc/cmdline)
+        exec ${config.nix.package}/bin/nix-store --load-db < "''${param#*=}"
       '';
     };
     ghaf-runtime-install = {
       wantedBy = [ "multi-user.target" ];
       requires = [ "ghaf-runtime-register.service" ];
-      after = [ "ghaf-runtime-register.service" ];
+      wants = [ "network-online.target" ];
+      after = [
+        "ghaf-runtime-register.service"
+        "network-online.target"
+      ];
       unitConfig = {
         ConditionPathExists = "/run/ghaf-runtime-request/pending";
         RequiresMountsFor = [
