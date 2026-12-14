@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.ghaf.reference.profiles.mvp-user-trial;
+  runtime = config.ghaf.virtualization.microvm.runtimeAppvm;
   allowedVms = [
     "business-vm"
     "chrome-vm"
@@ -143,7 +144,8 @@ in
               allowedVms = [
                 "gui-vm"
                 "chrome-vm"
-              ];
+              ]
+              ++ lib.optionals runtime.enable (map (i: "rtapp-${toString i}-vm") (lib.range 1 runtime.slotCount));
               allow = [
                 {
                   interfaceClass = 8;

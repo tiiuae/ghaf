@@ -40,6 +40,8 @@ let
           services = host.systemd.services;
         in
         !vm.autostart
+        && builtins.elem "network-online.target" guest.systemd.services.ghaf-runtime-install.wants
+        && builtins.elem "network-online.target" guest.systemd.services.ghaf-runtime-install.after
         && guest.microvm.vcpu == 2
         && guest.microvm.hypervisor == "crosvm"
         && !guest.microvm.storeOnDisk
@@ -89,6 +91,14 @@ assert lib.assertMsg (checkSlots laptop "x86_64-linux"
 assert lib.assertMsg (checkSlots orin "aarch64-linux"
   false
 ) "Invalid Orin runtime AppVM configuration";
+assert lib.assertMsg (lib.any
+  (
+    rule:
+    (rule.description or "") == "USB mass storage"
+    && lib.all (name: builtins.elem name rule.allowedVms) slots
+  )
+  laptop.ghaf.hardware.passthrough.vhotplug.prependUsbRules
+) "Runtime slots must support explicit USB storage assignment";
 assert lib.assertMsg (lib.all sameIdentity (
   builtins.attrNames withoutRuntime.microvm.vms
 )) "Enabling runtime AppVMs must preserve existing VM identities";

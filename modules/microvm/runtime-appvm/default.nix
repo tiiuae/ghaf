@@ -10,18 +10,16 @@ let
   cfg = config.ghaf.virtualization.microvm.runtimeAppvm;
   hostName = config.networking.hostName;
   names = map (i: "rtapp-${toString i}") (lib.range 1 cfg.slotCount);
-  # Distinct mid-tone borders for the default pool, in slot order.
+  # Reserve a violet palette for runtime VMs. Keep colours stable as the pool grows.
   slotColors = lib.listToAttrs (
-    lib.zipListsWith lib.nameValuePair names [
-      "#4E79A7"
-      "#F28E2B"
-      "#59A14F"
-      "#E15759"
-      "#76B7B2"
-      "#EDC948"
-      "#B07AA1"
-      "#FF9DA7"
-    ]
+    lib.imap0 (
+      i: name:
+      let
+        # A step coprime to 99 spreads adjacent slots over the full range.
+        shade = lib.mod (i * 43) 99;
+      in
+      lib.nameValuePair name "#${lib.toHexString (117 + shade)}${lib.toHexString (57 + shade)}DF"
+    ) names
   );
   slots = map (name: "${name}-vm") names;
   root = "/persist/runtime-appvm";
@@ -74,8 +72,7 @@ let
       mem = 768;
       balloonRatio = 1;
       vcpu = 2;
-      borderColor =
-        slotColors.${name} or "#${builtins.substring 0 6 (builtins.hashString "sha256" name)}";
+      borderColor = slotColors.${name};
       ghafAudio.enable = onLaptop;
     };
     extensions = [
@@ -106,7 +103,7 @@ in
         default = 8;
         description = ''
           Number of on-demand AppVM slots available for installed applications.
-          Before reducing the count, remove applications assigned to the slots being retired.
+          Apps assigned to retired slots stay unavailable until their slot is restored or the app is uninstalled.
         '';
       };
     };
