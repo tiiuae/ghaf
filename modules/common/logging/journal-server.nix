@@ -96,7 +96,7 @@ in
       pinnedCertificates = mkOption {
         type = types.attrsOf types.path;
         default = { };
-        description = "Per-sender DER leaf certificate files checked on each upload chunk.";
+        description = "Exact DER certificate required for each named sender. The receiver rejects uploads with any other certificate.";
       };
       caFile = mkOption {
         type = types.nullOr types.path;
