@@ -1,0 +1,13 @@
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Yocto persistent application data
+
+[Mount]
+What=/dev/vdb
+Where=/data
+Type=ext4
+Options=nosuid,nodev,noexec
+
+[Install]
+WantedBy=local-fs.target

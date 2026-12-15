@@ -16,17 +16,23 @@ let
     let
       vmConfig = lib.ghaf.vm.getConfig vm;
     in
-    vmConfig != null && vmConfig.microvm.hypervisor == "crosvm"
+    (
+      (vm.evaluatedConfig.external.givcServices or [ ]) != [ ]
+      && vm.evaluatedConfig.config.microvm.hypervisor == "crosvm"
+    )
+    || (vmConfig != null && vmConfig.microvm.hypervisor == "crosvm")
   ) config.microvm.vms;
   shutdownLastVms = lib.attrNames (
-    lib.filterAttrs (_: vm: (lib.ghaf.vm.getConfig vm).ghaf.shutdownLast) crosvmVms
+    lib.filterAttrs (_: vm: (lib.ghaf.vm.getConfig vm).ghaf.shutdownLast or false) crosvmVms
   );
   guestService =
     _name: vm:
     let
       vmConfig = lib.ghaf.vm.getConfig vm;
       services =
-        (vmConfig.givc.sysvm.capabilities.services or [ ]) ++ (vmConfig.ghaf.givc.appvm.services or [ ]);
+        (vm.evaluatedConfig.external.givcServices or [ ])
+        ++ (vmConfig.givc.sysvm.capabilities.services or [ ])
+        ++ (vmConfig.ghaf.givc.appvm.services or [ ]);
     in
     lib.findFirst (service: lib.elem service services) "poweroff.target" [
       "ghaf-mgbe0-poweroff.service"

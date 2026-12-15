@@ -1,0 +1,18 @@
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+
+[Unit]
+Description=Ghaf inter-VM communication agent
+ConditionPathExists=/run/givc-agent/config.json
+Wants=network-online.target
+After=network-online.target dbus.service
+RequiresMountsFor=/run/givc-agent /run/givc
+
+[Service]
+ExecStart=/usr/bin/givc-agent -config /run/givc-agent/config.json
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

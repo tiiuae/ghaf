@@ -52,6 +52,8 @@
           microvm-tpm-vmm-parity = pkgs.callPackage ./microvm/tpm-vmm-parity.nix { inherit self; };
           org-config = pkgs.callPackage ./org-config { inherit self; };
           orin-crosvm-targets = pkgs.callPackage ./orin-crosvm-targets.nix { inherit self; };
+          yocto-verity = pkgs.callPackage ./yocto-verity.nix { };
+          yocto-graphics = pkgs.callPackage ./yocto-graphics.nix { inherit self; };
           crosvm-shutdown = pkgs.callPackage ./crosvm-shutdown.nix { inherit self; };
           chromium-package-parity = pkgs.callPackage ./chromium-package-parity.nix { inherit self; };
           uplink-resolver = pkgs.callPackage ./uplink-resolver { };

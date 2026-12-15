@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+set -efu
+
+# Run as a systemd generator so networkd sees the host's address and static neighbor at startup.
+read -r cmdline </proc/cmdline
+for arg in $cmdline; do
+  case "$arg" in
+  ghaf.address=*) address=${arg#*=} ;;
+  ghaf.gateway=*) gateway=${arg#*=} ;;
+  ghaf.gateway_mac=*) mac=${arg#*=} ;;
+  ghaf.admin=*) admin=${arg#*=} ;;
+  ghaf.admin_mac=*) admin_mac=${arg#*=} ;;
+  esac
+done
+
+mkdir -p /run/systemd/network
+cat >/run/systemd/network/10-ghaf.network <<NETWORK
+[Match]
+Driver=virtio_net
+
+[Network]
+Address=$address
+Gateway=$gateway
+DNS=$gateway
+NTP=$gateway
+LinkLocalAddressing=no
+IPv6AcceptRA=no
+
+[Neighbor]
+Address=$gateway
+LinkLayerAddress=$mac
+NETWORK
+
+if [ -n "${admin:-}" ]; then
+  cat >>/run/systemd/network/10-ghaf.network <<NETWORK
+
+[Neighbor]
+Address=$admin
+LinkLayerAddress=$admin_mac
+NETWORK
+fi

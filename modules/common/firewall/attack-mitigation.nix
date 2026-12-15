@@ -34,14 +34,27 @@ let
     };
   };
 
+  vms = config.microvm.vms or { };
+  externalTaps = lib.mapAttrs (_: vm: vm.evaluatedConfig.external.networking) (
+    lib.filterAttrs (_: vm: vm.evaluatedConfig.external.networking or null != null) vms
+  );
+  tapHosts = (lib.intersectAttrs vms config.ghaf.networking.hosts) // externalTaps;
+
   # Per-tap source checks for the VM bridge. A gateway forwards outside
   # sources, so only its use of another guest's address is dropped.
   macIpSpoofingRules = lib.concatStrings (
     lib.mapAttrsToList (
       name: vm:
       let
-        host = config.ghaf.networking.hosts.${name};
-        net = (lib.ghaf.vm.getConfig vm).ghaf.virtualization.microvm.vm-networking;
+        host = tapHosts.${name};
+        net =
+          if externalTaps ? ${name} then
+            {
+              enable = true;
+              isGateway = false;
+            }
+          else
+            (lib.ghaf.vm.getConfig vm).ghaf.virtualization.microvm.vm-networking;
         rule = match: "${ebtables} -t nat -A PREROUTING -i tap-${name} ${match}\n";
       in
       lib.optionalString net.enable (
@@ -54,7 +67,7 @@ let
             rule "-p IPv4 ! --ip-src ${host.ipv4} -j DROP"
         )
       )
-    ) (config.microvm.vms or { })
+    ) vms
   );
 in
 {
@@ -208,7 +221,7 @@ in
           {
             # Fail the build rather than silently cut a guest's IPv6.
             assertion = lib.all (vm: !((lib.ghaf.vm.getConfig vm).networking.enableIPv6 or false)) (
-              lib.attrValues (config.microvm.vms or { })
+              lib.attrValues vms
             );
             message = "ghaf.firewall.attack-mitigation.macIpSpoofing drops IPv6 on the VM bridge and has no IPv6 source checks yet, so no guest may set networking.enableIPv6";
           }
@@ -253,7 +266,7 @@ in
               "${iproute "bridge"} fdb replace ${host.mac} dev tap-${name} master static"
             ];
           }
-        ) (lib.intersectAttrs (config.microvm.vms or { }) config.ghaf.networking.hosts);
+        ) tapHosts;
       })
     ]
   );

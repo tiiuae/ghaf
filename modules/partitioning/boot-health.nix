@@ -8,6 +8,7 @@
 }:
 let
   cfg = config.ghaf.boot-health;
+  bootCheck = name: config.microvm.vms.${name}.evaluatedConfig.external.bootCheck or null;
   vmNames =
     cfg.requiredVmNames ++ lib.optional (cfg.debugUnhealthyMicrovm != null) cfg.debugUnhealthyMicrovm;
   vmServices = map (name: "microvm@${name}.service") vmNames;
@@ -81,6 +82,13 @@ let
         systemctl is-active --quiet ${lib.escapeShellArg service} \
           || fail "core VM service ${service} is not active"
       '') vmServices}
+
+      ${lib.concatMapStringsSep "\n" (
+        name:
+        lib.optionalString (bootCheck name != null) ''
+          ${bootCheck name} || fail "guest ${name} did not become ready"
+        ''
+      ) vmNames}
 
       generation=""
       read -r -a kernel_cmdline < /proc/cmdline
@@ -179,9 +187,10 @@ in
       type = lib.types.listOf lib.types.str;
       default =
         config.ghaf.common.systemHosts
-        ++ lib.optional (config.ghaf.common.adminHost != null) config.ghaf.common.adminHost;
+        ++ lib.optional (config.ghaf.common.adminHost != null) config.ghaf.common.adminHost
+        ++ lib.filter (name: bootCheck name != null) (lib.attrNames config.microvm.vms);
       defaultText = lib.literalExpression ''
-        config.ghaf.common.systemHosts ++ optional config.ghaf.common.adminHost
+        System VMs, AdminVM and external guests with a boot check
       '';
       description = ''
         Core system and administration MicroVMs that must be active before a

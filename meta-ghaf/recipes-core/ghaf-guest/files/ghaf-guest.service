@@ -1,0 +1,12 @@
+# SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+[Unit]
+Description=Ghaf Yocto reference application
+RequiresMountsFor=/data
+
+[Service]
+ExecStart=/usr/bin/ghaf-guest
+StandardOutput=journal+console
+
+[Install]
+WantedBy=multi-user.target
