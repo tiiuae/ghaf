@@ -31,6 +31,8 @@ in
 
     systemd.user.services.ghaf-intro-autostart = {
       description = "Ghaf Introduction first-boot launcher";
+      # PathModified also fires when the file is deleted.
+      unitConfig.ConditionPathExists = "%h/.config/cosmic-initial-setup-done";
       serviceConfig = {
         Type = "oneshot";
         ExecStart = "${lib.getExe pkgs.ghaf-open} ghaf-intro";
