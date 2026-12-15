@@ -22,6 +22,11 @@
         --accent-orange: #f59e0b;
         --accent-purple: #8b5cf6;
         --border-color: #4d5c54;
+        --vm-business: #218838;
+        --vm-chrome: #9c0000;
+        --vm-comms: #337aff;
+        --vm-flatpak: #ffa500;
+        --vm-media: #122263;
       }
 
       * {
@@ -31,11 +36,7 @@
       }
 
       body {
-        font-family:
-          "Segoe UI",
-          system-ui,
-          -apple-system,
-          sans-serif;
+        font-family: Inter, sans-serif;
         background: var(--bg-primary);
         color: var(--text-primary);
         line-height: 1.7;
@@ -103,6 +104,10 @@
         line-height: 1.7;
       }
 
+      a {
+        color: #5ac379;
+      }
+
       .highlight {
         background: var(--bg-card);
         border-left: 4px solid var(--accent-blue);
@@ -149,33 +154,44 @@
       }
 
       .vm-card.trusted .badge {
-        background: var(--accent-green);
+        background: var(--vm-business);
         color: white;
       }
 
       .vm-card.semi-trusted .badge {
-        background: var(--accent-blue);
+        background: var(--vm-comms);
         color: white;
       }
 
       .vm-card.untrusted .badge {
-        background: var(--accent-red);
+        background: var(--vm-chrome);
         color: white;
       }
 
       .vm-card.sandboxed .badge {
-        background: var(--accent-orange);
+        background: var(--vm-flatpak);
         color: black;
       }
 
       .vm-card.ephemeral .badge {
-        background: var(--accent-purple);
+        background: var(--vm-media);
         color: white;
       }
 
       .vm-card h4 {
         font-size: 1.1rem;
         margin-bottom: 0.5rem;
+      }
+
+      .device-title {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+      }
+
+      .device-icon {
+        width: 1.25em;
+        height: 1.25em;
       }
 
       .vm-card p {
@@ -190,19 +206,19 @@
       }
 
       .vm-card.trusted .border-indicator {
-        background: var(--accent-green);
+        background: var(--vm-business);
       }
       .vm-card.semi-trusted .border-indicator {
-        background: var(--accent-blue);
+        background: var(--vm-comms);
       }
       .vm-card.untrusted .border-indicator {
-        background: var(--accent-red);
+        background: var(--vm-chrome);
       }
       .vm-card.sandboxed .border-indicator {
-        background: var(--accent-orange);
+        background: var(--vm-flatpak);
       }
       .vm-card.ephemeral .border-indicator {
-        background: var(--accent-purple);
+        background: var(--vm-media);
       }
 
       .principle-list {
@@ -556,69 +572,38 @@
         font-size: 0.9rem;
       }
 
-      /* Philosophy section enhancements */
-      .defense-layers {
-        display: flex;
-        flex-direction: column;
-        gap: 0.5rem;
+      .layer-badge {
+        background: var(--bg-primary);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-color);
+      }
+
+      .window-legend {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 1rem;
         margin: 1.5rem 0;
       }
 
-      .defense-layer {
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        padding: 0.75rem 1rem;
-        background: linear-gradient(90deg, var(--bg-card) 0%, transparent 100%);
+      .window-swatch {
+        background: var(--bg-card);
+        border: 3px solid;
         border-radius: 8px;
-        position: relative;
         overflow: hidden;
+        padding: 0 0.75rem 0.75rem;
       }
 
-      .defense-layer::before {
-        content: "";
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 4px;
-        background: var(--accent-blue);
+      .window-bar {
+        height: 0.6rem;
+        margin: 0 -0.75rem 0.6rem;
       }
 
-      .defense-layer:nth-child(1)::before {
-        background: #5ac379;
-      }
-      .defense-layer:nth-child(2)::before {
-        background: #3d8252;
-      }
-      .defense-layer:nth-child(3)::before {
-        background: #337aff;
-      }
-      .defense-layer:nth-child(4)::before {
-        background: #9090a0;
-      }
-      .defense-layer:nth-child(5)::before {
-        background: #ffa500;
-      }
-      .defense-layer:nth-child(6)::before {
-        background: #122263;
-      }
-
-      .defense-layer .layer-icon {
-        font-size: 1.25rem;
-        width: 2rem;
-        text-align: center;
-        opacity: 0.8;
-      }
-
-      .defense-layer .layer-content strong {
-        color: var(--text-primary);
+      .window-swatch strong {
         display: block;
-        font-size: 0.95rem;
-        margin-bottom: 0.15rem;
+        color: var(--text-primary);
       }
 
-      .defense-layer .layer-content span {
+      .window-swatch span {
         color: var(--text-secondary);
         font-size: 0.85rem;
       }
@@ -877,7 +862,7 @@
 
         <div class="nav-header">Tutorials</div>
         <a href="#vpn-setup">VPN Setup</a>
-        <a href="#kill-switch-test">Kill Switch Test</a>
+        <a href="#device-applet-test">Device Applet Test</a>
         <a href="#firewall-test">Firewall Test</a>
 
         <div class="nav-header">Philosophy</div>
@@ -960,8 +945,17 @@
 
         <h3>Ghaf's Multi-Layer Defense</h3>
         <div class="vm-grid">
-          <div class="vm-card" style="border-color: #5ac379">
-            <span class="badge" style="background: #5ac379">Layer 1</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 1</span>
+            <h4>Trusted Source</h4>
+            <p>
+              You run exactly what was built — reproducible, verifiable,
+              untampered
+            </p>
+          </div>
+
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 2</span>
             <h4>Hardware Isolation</h4>
             <p>
               VMs isolated by CPU virtualization (Intel VT-x, AMD-V) — not just
@@ -969,8 +963,8 @@
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: #3d8252">
-            <span class="badge" style="background: #3d8252">Layer 2</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 3</span>
             <h4>Minimal Surface</h4>
             <p>
               Each VM runs only what it needs — less code means fewer
@@ -978,34 +972,43 @@
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: #337aff">
-            <span class="badge" style="background: #337aff">Layer 3</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 4</span>
+            <h4>Least Privilege</h4>
+            <p>
+              Each VM gets only the access it needs — network, devices, files —
+              nothing more
+            </p>
+          </div>
+
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 5</span>
             <h4>Contained Blast</h4>
             <p>
               Compromised VM? Attacker is trapped within that VM's boundaries
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: #9090a0">
-            <span class="badge" style="background: #9090a0">Layer 4</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 6</span>
             <h4>Detection</h4>
             <p>
-              Isolated VMs can monitor each other — malware can't disable the
-              watchers
+              Logs from every VM are collected in Admin-VM, out of reach of the
+              VM that produced them
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: #122263">
-            <span class="badge" style="background: #122263">Layer 5</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Layer 7</span>
             <h4>Recovery</h4>
             <p>
-              Ephemeral VMs can be destroyed and recreated, eliminating
-              persistence
+              Every VM boots from a read-only system image, and Media-VM keeps
+              nothing at all
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: #9c0000">
-            <span class="badge" style="background: #9c0000">Result</span>
+          <div class="vm-card">
+            <span class="badge layer-badge">Result</span>
             <h4>Chain Required</h4>
             <p>
               Attackers need multiple independent exploits — dramatically harder
@@ -1081,7 +1084,7 @@
           <rect
             x="60"
             y="55"
-            width="160"
+            width="125"
             height="70"
             fill="#1a1a25"
             stroke="#218838"
@@ -1089,17 +1092,17 @@
             rx="8"
           />
           <text
-            x="140"
+            x="122"
             y="82"
             fill="#e8e8ed"
             font-size="14"
             text-anchor="middle"
             font-weight="500"
           >
-            Business VM
+            Business-VM
           </text>
           <text
-            x="140"
+            x="122"
             y="102"
             fill="#9090a0"
             font-size="11"
@@ -1107,13 +1110,13 @@
           >
             Trusted
           </text>
-          <rect x="60" y="117" width="160" height="4" fill="#218838" rx="2" />
+          <rect x="60" y="117" width="125" height="4" fill="#218838" rx="2" />
 
           <!-- Chrome VM -->
           <rect
-            x="235"
+            x="200"
             y="55"
-            width="160"
+            width="125"
             height="70"
             fill="#1a1a25"
             stroke="#9c0000"
@@ -1121,17 +1124,17 @@
             rx="8"
           />
           <text
-            x="315"
+            x="262"
             y="82"
             fill="#e8e8ed"
             font-size="14"
             text-anchor="middle"
             font-weight="500"
           >
-            Chrome VM
+            Chrome-VM
           </text>
           <text
-            x="315"
+            x="262"
             y="102"
             fill="#9090a0"
             font-size="11"
@@ -1139,13 +1142,13 @@
           >
             Untrusted
           </text>
-          <rect x="235" y="117" width="160" height="4" fill="#9c0000" rx="2" />
+          <rect x="200" y="117" width="125" height="4" fill="#9c0000" rx="2" />
 
           <!-- Comms VM -->
           <rect
-            x="410"
+            x="340"
             y="55"
-            width="160"
+            width="125"
             height="70"
             fill="#1a1a25"
             stroke="#337aff"
@@ -1153,17 +1156,17 @@
             rx="8"
           />
           <text
-            x="490"
+            x="402"
             y="82"
             fill="#e8e8ed"
             font-size="14"
             text-anchor="middle"
             font-weight="500"
           >
-            Comms VM
+            Comms-VM
           </text>
           <text
-            x="490"
+            x="402"
             y="102"
             fill="#9090a0"
             font-size="11"
@@ -1171,13 +1174,13 @@
           >
             Semi-Trusted
           </text>
-          <rect x="410" y="117" width="160" height="4" fill="#337aff" rx="2" />
+          <rect x="340" y="117" width="125" height="4" fill="#337aff" rx="2" />
 
           <!-- Flatpak VM -->
           <rect
-            x="585"
+            x="480"
             y="55"
-            width="160"
+            width="125"
             height="70"
             fill="#1a1a25"
             stroke="#ffa500"
@@ -1185,17 +1188,17 @@
             rx="8"
           />
           <text
-            x="665"
+            x="542"
             y="82"
             fill="#e8e8ed"
             font-size="14"
             text-anchor="middle"
             font-weight="500"
           >
-            Flatpak VM
+            Flatpak-VM
           </text>
           <text
-            x="665"
+            x="542"
             y="102"
             fill="#9090a0"
             font-size="11"
@@ -1203,37 +1206,77 @@
           >
             Sandboxed
           </text>
-          <rect x="585" y="117" width="160" height="4" fill="#ffa500" rx="2" />
+          <rect x="480" y="117" width="125" height="4" fill="#ffa500" rx="2" />
+
+          <!-- Media VM -->
+          <rect
+            x="620"
+            y="55"
+            width="125"
+            height="70"
+            fill="#1a1a25"
+            stroke="#122263"
+            stroke-width="3"
+            rx="8"
+          />
+          <text
+            x="682"
+            y="82"
+            fill="#e8e8ed"
+            font-size="14"
+            text-anchor="middle"
+            font-weight="500"
+          >
+            Media-VM
+          </text>
+          <text
+            x="682"
+            y="102"
+            fill="#9090a0"
+            font-size="11"
+            text-anchor="middle"
+          >
+            Ephemeral
+          </text>
+          <rect x="620" y="117" width="125" height="4" fill="#122263" rx="2" />
 
           <!-- Connection lines from App VMs -->
           <line
-            x1="140"
+            x1="122"
             y1="125"
-            x2="140"
+            x2="122"
             y2="155"
             stroke="#2a2a3a"
             stroke-width="2"
           />
           <line
-            x1="315"
+            x1="262"
             y1="125"
-            x2="315"
+            x2="262"
             y2="155"
             stroke="#2a2a3a"
             stroke-width="2"
           />
           <line
-            x1="490"
+            x1="402"
             y1="125"
-            x2="490"
+            x2="402"
             y2="155"
             stroke="#2a2a3a"
             stroke-width="2"
           />
           <line
-            x1="665"
+            x1="542"
             y1="125"
-            x2="665"
+            x2="542"
+            y2="155"
+            stroke="#2a2a3a"
+            stroke-width="2"
+          />
+          <line
+            x1="682"
+            y1="125"
+            x2="682"
             y2="155"
             stroke="#2a2a3a"
             stroke-width="2"
@@ -1335,7 +1378,7 @@
             text-anchor="middle"
             font-weight="500"
           >
-            GUI VM
+            GUI-VM
           </text>
           <text
             x="140"
@@ -1366,7 +1409,7 @@
             text-anchor="middle"
             font-weight="500"
           >
-            Audio VM
+            Audio-VM
           </text>
           <text
             x="315"
@@ -1397,7 +1440,7 @@
             text-anchor="middle"
             font-weight="500"
           >
-            Net VM
+            Net-VM
           </text>
           <text
             x="490"
@@ -1428,7 +1471,7 @@
             text-anchor="middle"
             font-weight="500"
           >
-            Admin VM
+            Admin-VM
           </text>
           <text
             x="665"
@@ -1558,7 +1601,7 @@
         <div class="vm-grid">
           <div class="vm-card trusted">
             <span class="badge">Trusted</span>
-            <h4>Business VM</h4>
+            <h4>Business-VM</h4>
             <p>
               Corporate applications, VPN access, sensitive documents. This VM
               has the highest protection and most restricted network access.
@@ -1568,7 +1611,7 @@
 
           <div class="vm-card semi-trusted">
             <span class="badge">Semi-Trusted</span>
-            <h4>Communications VM</h4>
+            <h4>Comms-VM</h4>
             <p>
               Messaging apps, video calls, collaboration tools. Isolated from
               business data but with necessary network access for real-time
@@ -1579,7 +1622,7 @@
 
           <div class="vm-card untrusted">
             <span class="badge">Untrusted</span>
-            <h4>Chrome VM</h4>
+            <h4>Chrome-VM</h4>
             <p>
               General web browsing. Treats the internet as hostile. Even if a
               malicious website exploits the browser, it's contained in this VM.
@@ -1589,7 +1632,7 @@
 
           <div class="vm-card sandboxed">
             <span class="badge">Sandboxed</span>
-            <h4>Flatpak VM</h4>
+            <h4>Flatpak-VM</h4>
             <p>
               Third-party applications from app stores. Double-sandboxed: the
               Flatpak sandbox within an isolated VM provides defense in depth.
@@ -1599,11 +1642,11 @@
 
           <div class="vm-card ephemeral">
             <span class="badge">Ephemeral</span>
-            <h4>PDF VM</h4>
+            <h4>Media-VM</h4>
             <p>
-              Document viewing in a disposable environment. No persistent
-              storage means malicious documents cannot establish persistence.
-              The VM is destroyed after use.
+              PDFs, images and videos from every other VM open here. Nothing is
+              saved, so a malicious document cannot establish persistence or
+              reach the VM it came from.
             </p>
             <div class="border-indicator"></div>
           </div>
@@ -1631,68 +1674,116 @@
           </p>
         </div>
 
-        <h3>Hardware Kill-Switches</h3>
+        <h3>The Device Applet</h3>
         <p>
-          Ghaf provides <strong>kill-switches</strong> that instantly disconnect
-          sensitive hardware at the hypervisor level. This is much stronger than
-          software controls — the hardware completely disappears from the guest
-          VM's view, as if it was physically unplugged.
+          The <strong>device applet</strong> in the top panel lets you block
+          sensitive hardware instantly, disconnecting it at the hypervisor
+          level. This is much stronger than software controls — the hardware
+          completely disappears from the guest VM's view, as if it was
+          physically unplugged.
         </p>
 
         <div class="vm-grid">
-          <div class="vm-card" style="border-color: var(--accent-red)">
-            <span class="badge" style="background: var(--accent-red)"
-              >Microphone</span
-            >
-            <h4>Audio Kill-Switch</h4>
+          <div class="vm-card">
+            <h4 class="device-title">
+              <img
+                class="device-icon"
+                src="img/icons/security-high-symbolic.svg"
+                alt=""
+              />Privacy mode
+            </h4>
             <p>
-              Detaches audio hardware entirely. No VM can access microphone
-              input until you explicitly re-enable it.
+              Blocks every device below in one switch. Use it before sensitive
+              meetings or places where no recording must be possible.
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: var(--accent-orange)">
-            <span class="badge" style="background: var(--accent-orange)"
-              >Camera</span
-            >
-            <h4>Camera Kill-Switch</h4>
+          <div class="vm-card">
+            <h4 class="device-title">
+              <img
+                class="device-icon"
+                src="img/icons/microphone-sensitivity-medium-symbolic.svg"
+                alt=""
+              />Microphone
+            </h4>
             <p>
-              Removes camera devices from the system. Even root access in any VM
-              cannot re-enable a blocked camera.
+              Detaches the microphone from Audio-VM. No VM can record audio
+              until you explicitly re-enable it.
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: var(--accent-blue)">
-            <span class="badge" style="background: var(--accent-blue)"
-              >Network</span
-            >
-            <h4>Network Kill-Switch</h4>
+          <div class="vm-card">
+            <h4 class="device-title">
+              <img
+                class="device-icon"
+                src="img/icons/camera-photo-symbolic.svg"
+                alt=""
+              />Camera
+            </h4>
             <p>
-              Disconnects network at the hardware level. More robust than
-              firewall rules — the interface simply disappears.
+              Detaches the built-in camera from whichever VM holds it. Even root
+              access in any VM cannot re-enable a blocked camera.
             </p>
           </div>
 
-          <div class="vm-card" style="border-color: var(--accent-purple)">
-            <span class="badge" style="background: var(--accent-purple)"
-              >Bluetooth</span
-            >
-            <h4>Bluetooth Kill-Switch</h4>
+          <div class="vm-card">
+            <h4 class="device-title">
+              <img
+                class="device-icon"
+                src="img/icons/network-wireless-symbolic.svg"
+                alt=""
+              />Wi-Fi
+            </h4>
             <p>
-              Removes Bluetooth adapter completely. Prevents wireless data
-              exfiltration and unauthorized device pairing.
+              Detaches the Wi-Fi card from Net-VM. More robust than firewall
+              rules — the interface simply disappears.
+            </p>
+          </div>
+
+          <div class="vm-card">
+            <h4 class="device-title">
+              <img
+                class="device-icon"
+                src="img/icons/bluetooth-symbolic.svg"
+                alt=""
+              />Bluetooth
+            </h4>
+            <p>
+              Detaches the Bluetooth adapter from Audio-VM. Prevents wireless
+              data exfiltration and unauthorized device pairing.
             </p>
           </div>
         </div>
 
-        <h3>How Kill-Switches Work</h3>
+        <h3>How Blocking Works</h3>
         <p>
-          Kill-switches use <strong>virtual hot-plug (vhotplug)</strong>
+          Blocking uses <strong>virtual hot-plug (vhotplug)</strong>
           technology to dynamically detach hardware from VMs at runtime.
         </p>
+        <ol class="tutorial-steps">
+          <li>
+            <strong>You flip a toggle in GUI-VM</strong>
+            The device applet sends the request; no other VM can issue it.
+          </li>
+          <li>
+            <strong>The request travels over vsock</strong>
+            A private channel straight to the host, unreachable from other VMs.
+          </li>
+          <li>
+            <strong>The host detaches the device</strong>
+            The hypervisor enforces it — privilege escalation inside a VM cannot
+            override it.
+          </li>
+          <li>
+            <strong>The device is gone from the VM</strong>
+            Instantly, without a reboot. The VM's kernel no longer sees it, so
+            there is nothing left to attack.
+          </li>
+        </ol>
+
         <p>
           <a
-            href="#kill-switch-test"
+            href="#device-applet-test"
             style="
               display: inline-block;
               padding: 0.5rem 1rem;
@@ -1707,57 +1798,6 @@
             >Try it yourself →</a
           >
         </p>
-
-        <div class="defense-layers">
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Device Removal</strong>
-              <span
-                >When blocked, the device is removed entirely — the kernel no
-                longer sees it, there's nothing to hack</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Host-Enforced</strong>
-              <span
-                >The user controls the switches from GUI-VM, the hypervisor
-                enforces them — no other VM privilege escalation can
-                override</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Instant Effect</strong>
-              <span
-                >Devices detach immediately without reboot — audio cuts off
-                mid-stream if you block it</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Private Control Channel</strong>
-              <span
-                >Kill-switch commands travel over vsock — a private host channel
-                inaccessible to other VMs</span
-              >
-            </div>
-          </div>
-        </div>
-
-        <div class="warning-box">
-          <h4>Emergency Privacy Mode</h4>
-          <p>
-            You can block all sensitive devices simultaneously with a single
-            action. Use this before entering sensitive meetings or locations
-            where you need certainty that no recording is possible — even if
-            your system were fully compromised, blocked hardware cannot be
-            accessed.
-          </p>
-        </div>
 
         <h3>Camera Isolation</h3>
         <p>
@@ -1776,10 +1816,38 @@
           <li>
             Assignable to <strong>Business-VM</strong>,
             <strong>Chrome-VM</strong>, <strong>Comms-VM</strong>, or
-            <strong>Flatpak-VM</strong> via the USB applet in the taskbar
+            <strong>Flatpak-VM</strong> from the device applet in the top panel
           </li>
           <li>Attached to only one of those VMs at a time</li>
           <li>Never accessible to any other VM</li>
+        </ul>
+
+        <h3 id="device-passthrough">Device Passthrough</h3>
+        <p>
+          The <strong>Device passthrough</strong> column of the device applet
+          decides which VM gets each USB device you plug in:
+        </p>
+
+        <ul
+          style="
+            margin-top: 0.75rem;
+            margin-left: 1.5rem;
+            color: var(--text-secondary);
+          "
+        >
+          <li>
+            A device that more than one VM may use appears under
+            <strong>New devices</strong> — choose a VM, or leave it detached
+          </li>
+          <li>
+            Move an attached device to another allowed VM at any time, without a
+            reboot
+          </li>
+          <li>
+            A device that only one VM may use shows a lock and that VM's name;
+            you can only switch it on or off
+          </li>
+          <li>Devices are only ever offered to the VMs allowed to use them</li>
         </ul>
 
         <h3>Audio Isolation</h3>
@@ -1805,7 +1873,7 @@
             >
               <li>Exclusive hardware passthrough</li>
               <li>Centralized volume control</li>
-              <li>Kill-switch enforcement</li>
+              <li>Microphone blocking from the device applet</li>
             </ul>
           </div>
 
@@ -1852,7 +1920,7 @@
             >
               <li>Exclusive IOMMU passthrough</li>
               <li>No low-level protocol manipulation</li>
-              <li>Kill-switch removes interface entirely</li>
+              <li>Blocking Wi-Fi removes the interface entirely</li>
             </ul>
           </div>
 
@@ -1892,7 +1960,7 @@
         </p>
 
         <svg
-          viewBox="0 0 800 420"
+          viewBox="0 0 800 450"
           xmlns="http://www.w3.org/2000/svg"
           style="
             width: 100%;
@@ -1901,10 +1969,7 @@
             display: block;
           "
         >
-          <!-- Background -->
-          <rect width="800" height="420" fill="#12121a" rx="12" />
-
-          <!-- System VMs Header -->
+          <rect width="800" height="450" fill="#12121a" rx="12" />
           <text
             x="400"
             y="30"
@@ -1916,8 +1981,7 @@
           >
             SYSTEM VMs — HARDWARE GATEKEEPERS
           </text>
-
-          <!-- GUI VM -->
+          <!-- GUI-VM -->
           <rect
             x="40"
             y="50"
@@ -1940,7 +2004,7 @@
           </text>
           <text
             x="125"
-            y="95"
+            y="92"
             fill="#e8e8ed"
             font-size="11"
             text-anchor="middle"
@@ -1949,7 +2013,7 @@
           </text>
           <text
             x="125"
-            y="112"
+            y="107"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
@@ -1958,15 +2022,23 @@
           </text>
           <text
             x="125"
-            y="125"
+            y="119"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
           >
             Input routing
           </text>
-
-          <!-- Audio VM -->
+          <text
+            x="125"
+            y="133"
+            fill="#e8e8ed"
+            font-size="9"
+            text-anchor="middle"
+          >
+            Apps can't capture other screens
+          </text>
+          <!-- Audio-VM -->
           <rect
             x="225"
             y="50"
@@ -1985,11 +2057,11 @@
             text-anchor="middle"
             font-weight="600"
           >
-            AUDIO-VM
+            Audio-VM
           </text>
           <text
             x="310"
-            y="95"
+            y="92"
             fill="#e8e8ed"
             font-size="11"
             text-anchor="middle"
@@ -1998,7 +2070,7 @@
           </text>
           <text
             x="310"
-            y="112"
+            y="107"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
@@ -2007,15 +2079,23 @@
           </text>
           <text
             x="310"
-            y="125"
+            y="119"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
           >
             Speaker output
           </text>
-
-          <!-- Net VM -->
+          <text
+            x="310"
+            y="133"
+            fill="#e8e8ed"
+            font-size="9"
+            text-anchor="middle"
+          >
+            Apps never touch the mic directly
+          </text>
+          <!-- Net-VM -->
           <rect
             x="410"
             y="50"
@@ -2034,11 +2114,11 @@
             text-anchor="middle"
             font-weight="600"
           >
-            NET-VM
+            Net-VM
           </text>
           <text
             x="495"
-            y="95"
+            y="92"
             fill="#e8e8ed"
             font-size="11"
             text-anchor="middle"
@@ -2047,7 +2127,7 @@
           </text>
           <text
             x="495"
-            y="112"
+            y="107"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
@@ -2056,15 +2136,23 @@
           </text>
           <text
             x="495"
-            y="125"
+            y="119"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
           >
             Traffic routing
           </text>
-
-          <!-- Admin VM -->
+          <text
+            x="495"
+            y="133"
+            fill="#e8e8ed"
+            font-size="9"
+            text-anchor="middle"
+          >
+            The only VM with network access
+          </text>
+          <!-- Admin-VM -->
           <rect
             x="595"
             y="50"
@@ -2083,11 +2171,11 @@
             text-anchor="middle"
             font-weight="600"
           >
-            ADMIN-VM
+            Admin-VM
           </text>
           <text
             x="680"
-            y="95"
+            y="92"
             fill="#e8e8ed"
             font-size="11"
             text-anchor="middle"
@@ -2096,7 +2184,16 @@
           </text>
           <text
             x="680"
-            y="112"
+            y="107"
+            fill="#9090a0"
+            font-size="9"
+            text-anchor="middle"
+          >
+            Logs & updates
+          </text>
+          <text
+            x="680"
+            y="119"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
@@ -2105,332 +2202,248 @@
           </text>
           <text
             x="680"
-            y="125"
-            fill="#9090a0"
+            y="133"
+            fill="#e8e8ed"
             font-size="9"
             text-anchor="middle"
           >
-            Updates & control
+            Runs no user applications
           </text>
-
-          <!-- Passthrough arrows -->
-          <defs>
-            <marker
-              id="arrowBlue"
-              markerWidth="10"
-              markerHeight="10"
-              refX="9"
-              refY="3"
-              orient="auto"
-            >
-              <path d="M0,0 L0,6 L9,3 z" fill="#337aff" />
-            </marker>
-            <marker
-              id="arrowGreen"
-              markerWidth="10"
-              markerHeight="10"
-              refX="9"
-              refY="3"
-              orient="auto"
-            >
-              <path d="M0,0 L0,6 L9,3 z" fill="#5ac379" />
-            </marker>
-            <marker
-              id="arrowOrange"
-              markerWidth="10"
-              markerHeight="10"
-              refX="9"
-              refY="3"
-              orient="auto"
-            >
-              <path d="M0,0 L0,6 L9,3 z" fill="#ffa500" />
-            </marker>
-          </defs>
-
-          <!-- Passthrough label -->
+          <!-- Host -->
+          <rect
+            x="40"
+            y="170"
+            width="720"
+            height="40"
+            fill="#1a1a25"
+            stroke="#2a2a3a"
+            stroke-width="1"
+            rx="8"
+          />
+          <!-- Hardware -->
+          <rect
+            x="40"
+            y="240"
+            width="720"
+            height="150"
+            fill="#0a0a0f"
+            stroke="#2a2a3a"
+            stroke-width="1"
+            rx="8"
+          />
           <text
             x="400"
-            y="170"
-            fill="#5ac379"
+            y="262"
+            fill="#9090a0"
             font-size="11"
             text-anchor="middle"
             font-weight="500"
+            letter-spacing="0.1em"
           >
-            HARDWARE PASSTHROUGH (IOMMU)
+            HARDWARE
           </text>
-          <line
-            x1="180"
-            y1="170"
-            x2="280"
-            y2="170"
-            stroke="#5ac379"
-            stroke-width="1"
-            stroke-dasharray="4,2"
-          />
-          <line
-            x1="520"
-            y1="170"
-            x2="620"
-            y2="170"
-            stroke="#5ac379"
-            stroke-width="1"
-            stroke-dasharray="4,2"
-          />
-
-          <!-- Passthrough lines -->
+          <!-- GUI-VM passthrough -->
           <line
             x1="125"
             y1="140"
             x2="125"
-            y2="220"
+            y2="280"
             stroke="#337aff"
             stroke-width="2"
-            marker-end="url(#arrowBlue)"
           />
+          <rect
+            x="45"
+            y="280"
+            width="160"
+            height="50"
+            fill="#12121a"
+            stroke="#337aff"
+            stroke-width="1.5"
+            rx="6"
+          />
+          <text
+            x="125"
+            y="301"
+            fill="#337aff"
+            font-size="11"
+            text-anchor="middle"
+            font-weight="600"
+          >
+            DISPLAY &amp; INPUT
+          </text>
+          <text
+            x="125"
+            y="318"
+            fill="#9090a0"
+            font-size="9"
+            text-anchor="middle"
+          >
+            GPU · keyboard · touchpad · mouse
+          </text>
+          <!-- Audio-VM passthrough -->
           <line
             x1="310"
             y1="140"
             x2="310"
-            y2="220"
+            y2="280"
             stroke="#5ac379"
             stroke-width="2"
-            marker-end="url(#arrowGreen)"
           />
+          <rect
+            x="230"
+            y="280"
+            width="160"
+            height="50"
+            fill="#12121a"
+            stroke="#5ac379"
+            stroke-width="1.5"
+            rx="6"
+          />
+          <text
+            x="310"
+            y="301"
+            fill="#5ac379"
+            font-size="11"
+            text-anchor="middle"
+            font-weight="600"
+          >
+            AUDIO
+          </text>
+          <text
+            x="310"
+            y="318"
+            fill="#9090a0"
+            font-size="9"
+            text-anchor="middle"
+          >
+            Sound card · microphone · Bluetooth
+          </text>
+          <!-- Net-VM passthrough -->
           <line
             x1="495"
             y1="140"
             x2="495"
-            y2="220"
+            y2="280"
             stroke="#ffa500"
             stroke-width="2"
-            marker-end="url(#arrowOrange)"
           />
-
-          <!-- Hardware boxes -->
           <rect
-            x="55"
-            y="230"
-            width="140"
-            height="55"
-            fill="#0a0a0f"
-            stroke="#337aff"
-            stroke-width="1"
-            rx="6"
-          />
-          <text
-            x="125"
-            y="255"
-            fill="#337aff"
-            font-size="10"
-            text-anchor="middle"
-            font-weight="500"
-          >
-            GPU
-          </text>
-          <text
-            x="125"
-            y="272"
-            fill="#9090a0"
-            font-size="9"
-            text-anchor="middle"
-          >
-            Display output
-          </text>
-
-          <rect
-            x="240"
-            y="230"
-            width="140"
-            height="55"
-            fill="#0a0a0f"
-            stroke="#5ac379"
-            stroke-width="1"
-            rx="6"
-          />
-          <text
-            x="310"
-            y="255"
-            fill="#5ac379"
-            font-size="10"
-            text-anchor="middle"
-            font-weight="500"
-          >
-            AUDIO HARDWARE
-          </text>
-          <text
-            x="310"
-            y="272"
-            fill="#9090a0"
-            font-size="9"
-            text-anchor="middle"
-          >
-            Mic + Speakers
-          </text>
-
-          <rect
-            x="425"
-            y="230"
-            width="140"
-            height="55"
-            fill="#0a0a0f"
+            x="415"
+            y="280"
+            width="160"
+            height="50"
+            fill="#12121a"
             stroke="#ffa500"
-            stroke-width="1"
+            stroke-width="1.5"
             rx="6"
           />
           <text
             x="495"
-            y="255"
+            y="301"
             fill="#ffa500"
-            font-size="10"
+            font-size="11"
             text-anchor="middle"
-            font-weight="500"
+            font-weight="600"
           >
             NETWORK
           </text>
           <text
             x="495"
-            y="272"
+            y="318"
             fill="#9090a0"
             font-size="9"
             text-anchor="middle"
           >
-            WiFi + Ethernet
+            Wi-Fi · Ethernet
           </text>
-
-          <rect
-            x="610"
-            y="230"
-            width="140"
-            height="55"
-            fill="#0a0a0f"
+          <!-- Admin-VM passthrough -->
+          <line
+            x1="680"
+            y1="140"
+            x2="680"
+            y2="280"
             stroke="#9090a0"
-            stroke-width="1"
-            stroke-dasharray="4,2"
+            stroke-width="2"
+          />
+          <rect
+            x="600"
+            y="280"
+            width="160"
+            height="50"
+            fill="#12121a"
+            stroke="#9090a0"
+            stroke-width="1.5"
             rx="6"
           />
           <text
             x="680"
-            y="255"
-            fill="#9090a0"
-            font-size="10"
-            text-anchor="middle"
-            font-weight="500"
-          >
-            NO HARDWARE
-          </text>
-          <text
-            x="680"
-            y="272"
-            fill="#9090a0"
-            font-size="9"
-            text-anchor="middle"
-          >
-            Control plane only
-          </text>
-
-          <!-- Host layer -->
-          <rect
-            x="40"
-            y="310"
-            width="720"
-            height="45"
-            fill="#1a1a25"
-            stroke="#2a2a3a"
-            stroke-width="1"
-            rx="6"
-          />
-          <text
-            x="400"
-            y="330"
-            fill="#e8e8ed"
-            font-size="12"
-            text-anchor="middle"
-            font-weight="500"
-          >
-            MINIMAL HOST
-          </text>
-          <text
-            x="400"
-            y="345"
-            fill="#9090a0"
-            font-size="10"
-            text-anchor="middle"
-          >
-            Hypervisor + IOMMU enforcement
-          </text>
-
-          <!-- Hardware layer -->
-          <rect
-            x="40"
-            y="365"
-            width="720"
-            height="40"
-            fill="#0a0a0f"
-            stroke="#2a2a3a"
-            stroke-width="1"
-            rx="6"
-          />
-          <text
-            x="400"
-            y="390"
+            y="301"
             fill="#9090a0"
             font-size="11"
             text-anchor="middle"
+            font-weight="600"
           >
-            CPU · RAM · Storage · TPM
+            TPM
           </text>
-
-          <!-- Outer border -->
+          <text
+            x="680"
+            y="318"
+            fill="#9090a0"
+            font-size="9"
+            text-anchor="middle"
+          >
+            Disk encryption key
+          </text>
           <rect
-            x="10"
-            y="10"
-            width="780"
-            height="400"
-            fill="none"
+            x="55"
+            y="345"
+            width="690"
+            height="30"
+            fill="#12121a"
             stroke="#2a2a3a"
-            stroke-width="1"
-            rx="10"
+            stroke-width="1.5"
+            rx="6"
           />
+          <text
+            x="400"
+            y="364"
+            fill="#9090a0"
+            font-size="10"
+            text-anchor="middle"
+          >
+            CPU · RAM · Storage — shared out by the host
+          </text>
+          <text
+            x="400"
+            y="416"
+            fill="#9090a0"
+            font-size="10"
+            text-anchor="middle"
+          >
+            Built-in PCI devices are isolated by the IOMMU; USB and input
+            devices are forwarded
+          </text>
+          <text
+            x="400"
+            y="432"
+            fill="#9090a0"
+            font-size="10"
+            text-anchor="middle"
+          >
+            one by one by the host, which keeps the USB controller
+          </text>
+          <rect x="227" y="179" width="345" height="20" fill="#1a1a25" rx="4" />
+          <text
+            x="400"
+            y="192"
+            fill="#e8e8ed"
+            font-size="11"
+            text-anchor="middle"
+            font-weight="500"
+          >
+            MINIMAL HOST — passes each device through to its VM
+          </text>
         </svg>
-
-        <div class="defense-layers">
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>GUI-VM</strong>
-              <span
-                >Manages display and composites windows from all VMs — apps
-                can't capture each other's screens</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Audio-VM</strong>
-              <span
-                >Controls sound hardware exclusively — apps request audio
-                through controlled channels</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Net-VM</strong>
-              <span
-                >The only VM with network access — all traffic routes here,
-                enforcing firewall rules</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Admin-VM</strong>
-              <span
-                >Silent coordinator — manages service registry, updates, and
-                system operations</span
-              >
-            </div>
-          </div>
-        </div>
 
         <h3>How VMs Communicate</h3>
         <p>
@@ -2473,11 +2486,150 @@
         <p>
           Consider downloading a document in Chrome-VM. It could contain
           malicious macros, exploit code, or embedded files. When files cross VM
-          boundaries, they go through a controlled process: scanned, logged, and
-          requiring explicit approval. This friction is intentional — it makes
-          you think before moving potentially dangerous content into trusted
-          environments.
+          boundaries, there is only one way across: each app VM sees nothing but
+          its own <strong>Unsafe share</strong> folder, and only GUI-VM's file
+          manager sees all of them, so a file moves only when you copy it there
+          yourself. This friction is intentional — it makes you think before
+          moving potentially dangerous content into trusted environments.
         </p>
+        <svg
+          viewBox="0 0 800 170"
+          xmlns="http://www.w3.org/2000/svg"
+          style="
+            width: 100%;
+            max-width: 800px;
+            margin: 2rem auto;
+            display: block;
+          "
+        >
+          <defs>
+            <marker
+              id="share-arrow"
+              markerWidth="10"
+              markerHeight="10"
+              refX="9"
+              refY="3"
+              orient="auto"
+            >
+              <path d="M0,0 L0,6 L9,3 z" fill="#9090a0" />
+            </marker>
+          </defs>
+          <rect width="800" height="170" fill="#12121a" rx="12" />
+          <rect
+            x="40"
+            y="40"
+            width="180"
+            height="70"
+            fill="#1a1a25"
+            stroke="#9c0000"
+            stroke-width="2"
+            rx="8"
+          />
+          <text
+            x="130"
+            y="70"
+            fill="#e8e8ed"
+            font-size="13"
+            text-anchor="middle"
+            font-weight="600"
+          >
+            Chrome-VM
+          </text>
+          <text
+            x="130"
+            y="92"
+            fill="#e8e8ed"
+            font-size="10"
+            text-anchor="middle"
+          >
+            Unsafe share
+          </text>
+          <rect
+            x="300"
+            y="40"
+            width="200"
+            height="70"
+            fill="#1a1a25"
+            stroke="#337aff"
+            stroke-width="2"
+            rx="8"
+          />
+          <text
+            x="400"
+            y="70"
+            fill="#e8e8ed"
+            font-size="13"
+            text-anchor="middle"
+            font-weight="600"
+          >
+            GUI-VM
+          </text>
+          <text
+            x="400"
+            y="92"
+            fill="#e8e8ed"
+            font-size="10"
+            text-anchor="middle"
+          >
+            File manager — sees every share
+          </text>
+          <rect
+            x="580"
+            y="40"
+            width="180"
+            height="70"
+            fill="#1a1a25"
+            stroke="#218838"
+            stroke-width="2"
+            rx="8"
+          />
+          <text
+            x="670"
+            y="70"
+            fill="#e8e8ed"
+            font-size="13"
+            text-anchor="middle"
+            font-weight="600"
+          >
+            Business-VM
+          </text>
+          <text
+            x="670"
+            y="92"
+            fill="#e8e8ed"
+            font-size="10"
+            text-anchor="middle"
+          >
+            Unsafe share
+          </text>
+          <line
+            x1="220"
+            y1="75"
+            x2="296"
+            y2="75"
+            stroke="#9090a0"
+            stroke-width="2"
+            marker-end="url(#share-arrow)"
+          />
+          <line
+            x1="500"
+            y1="75"
+            x2="576"
+            y2="75"
+            stroke="#9090a0"
+            stroke-width="2"
+            marker-end="url(#share-arrow)"
+          />
+          <text
+            x="400"
+            y="145"
+            fill="#9090a0"
+            font-size="11"
+            text-anchor="middle"
+          >
+            You copy the file yourself — app VMs never see each other's folders
+          </text>
+        </svg>
       </section>
 
       <section class="section" id="vpn-setup">
@@ -2539,9 +2691,9 @@
           </li>
           <li>
             <strong>Import your profile</strong>
-            Click "Import Tunnel", then navigate to the share folder: click
-            "Other Locations", then "Computer", then
-            <code>home/appuser/Unsafe Share</code>. Select your VPN profile.
+            Click "Import Tunnel", then click "Unsafe share" in the left
+            sidebar, or navigate to <code>/home/appuser/Unsafe share</code>.
+            Select your VPN profile.
           </li>
           <li>
             <strong>Activate the VPN</strong>
@@ -2568,15 +2720,15 @@
         </div>
       </section>
 
-      <section class="section" id="kill-switch-test">
-        <h2>Tutorial: Testing Kill Switches</h2>
+      <section class="section" id="device-applet-test">
+        <h2>Tutorial: Blocking Devices</h2>
 
         <p>
-          Verify that Ghaf's hardware kill switches work correctly by testing
+          Verify that blocking a device in the device applet works by testing
           the camera — confirming it truly disappears from VMs when blocked.
         </p>
 
-        <h3>Camera Kill Switch Test</h3>
+        <h3>Camera Blocking Test</h3>
 
         <ol class="tutorial-steps">
           <li>
@@ -2588,11 +2740,12 @@
             >.
           </li>
           <li>
-            <strong>Activate the kill switch</strong>
-            Toggle the Camera Kill Switch OFF in settings. Instant effect.
+            <strong>Block the camera</strong>
+            Open the device applet in the top panel and toggle Camera off.
+            Instant effect.
             <img
-              src="img/killswitch.png"
-              alt="Ghaf Control Panel showing Camera Kill Switch toggle"
+              src="img/camera-blocking.gif"
+              alt="Blocking and unblocking the camera in the device applet"
               style="
                 display: block;
                 max-width: 100%;
@@ -2673,69 +2826,6 @@
           </p>
         </div>
 
-        <h3>Defense in Depth</h3>
-        <p>
-          Multiple independent security layers ensure that bypassing one control
-          doesn't compromise the system:
-        </p>
-
-        <div class="defense-layers">
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Trusted Source</strong>
-              <span
-                >You run exactly what was built — reproducible, verifiable,
-                untampered</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Isolation</strong>
-              <span
-                >Hardware-enforced walls between activities — much harder to
-                bypass than software</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Minimalism</strong>
-              <span
-                >Each component runs only what it needs — less code means fewer
-                vulnerabilities</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Least Privilege</strong>
-              <span
-                >Each VM gets only the access it needs — network, devices, files
-                — nothing more</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Visibility</strong>
-              <span
-                >System components detect unusual behavior without being
-                disabled by malware</span
-              >
-            </div>
-          </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Impermanence</strong>
-              <span
-                >VMs are disposable — attackers can't establish a lasting
-                foothold</span
-              >
-            </div>
-          </div>
-        </div>
-
         <div class="zero-trust-box">
           <div class="motto">"Never trust, always verify"</div>
           <p>
@@ -2751,46 +2841,48 @@
         <h2>What This Means For You</h2>
 
         <h3>Security in Practice</h3>
-        <p>The isolation model has a few visible effects in daily use:</p>
+        <p>
+          Every window has a colored border showing which VM it runs in — learn
+          to recognize them:
+        </p>
 
-        <div class="defense-layers">
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Colored Borders</strong>
-              <span
-                >Windows have colored frames indicating their security zone —
-                learn to recognize them</span
-              >
-            </div>
+        <div class="window-legend">
+          <div class="window-swatch" style="border-color: var(--vm-business)">
+            <div
+              class="window-bar"
+              style="background: var(--vm-business)"
+            ></div>
+            <strong>Business-VM</strong>
+            <span>Trusted — Work apps, VPN and corporate sites</span>
           </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Explicit Actions</strong>
-              <span
-                >Moving files between zones requires deliberate steps, not just
-                drag-and-drop</span
-              >
-            </div>
+          <div class="window-swatch" style="border-color: var(--vm-comms)">
+            <div class="window-bar" style="background: var(--vm-comms)"></div>
+            <strong>Comms-VM</strong>
+            <span>Semi-trusted — Messaging and calls</span>
           </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>Separate Sessions</strong>
-              <span
-                >Logging into a website in Business-VM doesn't log you in on
-                Chrome-VM</span
-              >
-            </div>
+          <div class="window-swatch" style="border-color: var(--vm-chrome)">
+            <div class="window-bar" style="background: var(--vm-chrome)"></div>
+            <strong>Chrome-VM</strong>
+            <span>Untrusted — General web browsing</span>
           </div>
-          <div class="defense-layer">
-            <div class="layer-content">
-              <strong>USB Device Assignment</strong>
-              <span
-                >USB drives and devices appear only in specific VMs — not
-                system-wide like traditional systems</span
-              >
-            </div>
+          <div class="window-swatch" style="border-color: var(--vm-flatpak)">
+            <div class="window-bar" style="background: var(--vm-flatpak)"></div>
+            <strong>Flatpak-VM</strong>
+            <span>Sandboxed — Third-party apps</span>
+          </div>
+          <div class="window-swatch" style="border-color: var(--vm-media)">
+            <div class="window-bar" style="background: var(--vm-media)"></div>
+            <strong>Media-VM</strong>
+            <span>Ephemeral — Opens PDFs, images and video</span>
           </div>
         </div>
+
+        <p>
+          Signing in to a website in Business-VM doesn't sign you in on
+          Chrome-VM. Moving files and USB devices between VMs are deliberate
+          steps — see <a href="#file-sharing">File Sharing</a> and
+          <a href="#device-passthrough">Device Passthrough</a>.
+        </p>
 
         <h3>The Trade-off</h3>
 
@@ -2868,9 +2960,7 @@
       <p>Ghaf is developed by TII's Secure Technologies Team</p>
       <p style="margin-top: 0.5rem">
         <a href="https://github.com/tiiuae/ghaf" target="_blank">GitHub</a> ·
-        <a href="https://tiiuae.github.io/ghaf/" target="_blank"
-          >Documentation</a
-        >
+        <a href="https://ghaf.tii.ae/" target="_blank">Documentation</a>
       </p>
     </footer>
 
