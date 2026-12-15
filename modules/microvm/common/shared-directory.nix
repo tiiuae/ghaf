@@ -46,10 +46,22 @@ in
     };
 
     # Add bookmark to skel
-    environment.etc = {
+    environment.etc = lib.mkIf cfg.isGuiVm {
       "skel/.gtk-bookmarks".text = ''
         file:///Shares Shares
       '';
     };
+
+    # The share mount is hidden from file dialogs, so bookmark it instead; skel never reaches appuser's home.
+    systemd.tmpfiles.rules = lib.mkIf (!cfg.isGuiVm) (
+      let
+        home = "/home/${config.ghaf.users.appUser.name}";
+        owner = "${config.ghaf.users.appUser.name} users";
+      in
+      [
+        "d ${home}/.config/gtk-3.0 0755 ${owner} -"
+        "f ${home}/.config/gtk-3.0/bookmarks 0644 ${owner} - file://${home}/Unsafe%%20share Unsafe share"
+      ]
+    );
   };
 }
