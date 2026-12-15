@@ -336,14 +336,18 @@ in
           '';
         in
         {
-          serviceConfig.ExecStart = mkForce ''
-            ${getExe pkgs.thermald} \
-            --no-daemon \
-            --ignore-cpuid-check \
-            --workaround-enabled \
-            --ignore-default-control \
-            --config-file ${thermaldConfig}
-          '';
+          serviceConfig.ExecStart = mkForce [
+            ""
+            ''
+              ${getExe config.services.thermald.package} \
+              --systemd \
+              --dbus-enable \
+              --ignore-cpuid-check \
+              --workaround-enabled \
+              --ignore-default-control \
+              --config-file ${thermaldConfig}
+            ''
+          ];
           after = [ "tuned.service" ];
         };
       # Throttled is a good alternative but may not
