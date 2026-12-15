@@ -69,6 +69,10 @@ in
 
       # Symlink scripts from Nix store
       "L /etc/wireguard/scripts/client_full_vpn - - - - ${scriptsDir}/client_full_vpn"
+
+      # The GUI re-runs itself as root via pkexec, so its file dialog reads root's bookmarks
+      "d /root/.config/gtk-3.0 0700 root root -"
+      "f /root/.config/gtk-3.0/bookmarks 0600 root root - file:///home/${config.ghaf.users.appUser.name}/Unsafe%%20share Unsafe share"
     ]
     ++ lib.optionals (cfg.serverPorts != [ ]) [
       # Only include this when serverPorts is NOT empty
