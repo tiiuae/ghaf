@@ -92,6 +92,18 @@ let
         regex = "startup;(.*)"
         target_label = "transport"
       }
+      rule {
+        source_labels = ["service_name"]
+        regex         = "^(app-com[.].+)-[0-9]+[.]scope$"
+        target_label  = "service_name"
+        replacement   = "$1.scope"
+      }
+      rule {
+        source_labels = ["service_name"]
+        regex         = "^tmp-tmp.*([.](scope|mount|service))$"
+        target_label  = "service_name"
+        replacement   = "tmp-tmp$1"
+      }
     ''}
   '';
 in
@@ -269,7 +281,7 @@ in
             }
             stage.structured_metadata {
               values = {
-                service_name = "",
+                service_name_full = "",
               }
             }
           }
