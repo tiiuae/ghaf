@@ -48,7 +48,8 @@
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
         crane.follows = "givc/crane";
-        givc.follows = "givc";
+        # TODO: restore once https://github.com/tiiuae/ghaf-ctrl-panel pins givc 42712e56 or later.
+        # givc.follows = "givc";
         treefmt-nix.follows = "treefmt-nix";
       };
     };
