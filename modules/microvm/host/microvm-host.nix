@@ -376,18 +376,25 @@ in
         // vmstorageSetupServices;
     }
     (mkIf cfg.sharedVmDirectory.enable {
-      # Create directories required for sharing files with correct permissions.
-      systemd.tmpfiles.rules =
-        let
-          vmDirs = map (
-            n: "d /persist/storagevm/shared/shares/Unsafe\\x20${n}\\x20share/ 0770 ${loginUserUid} users"
-          ) cfg.sharedVmDirectory.vms;
-        in
-        [
+      systemd.tmpfiles = {
+        rules = [
           "d /persist/storagevm/shared 0755 root root"
           "d /persist/storagevm/shared/shares 0750 ${loginUserUid} users"
-        ]
-        ++ vmDirs;
+        ];
+        # Override microvm.nix's share entry in place. A second rule is ignored by tmpfiles.
+        settings."10-microvm" = lib.listToAttrs (
+          map (
+            name:
+            lib.nameValuePair "/persist/storagevm/shared/shares/Unsafe ${name} share/" {
+              d = {
+                mode = lib.mkForce "0770";
+                user = lib.mkForce loginUserUid;
+                group = lib.mkForce "users";
+              };
+            }
+          ) cfg.sharedVmDirectory.vms
+        );
+      };
     })
     (mkIf
       (

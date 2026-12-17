@@ -18,12 +18,18 @@
     }:
     let
       inherit (pkgs) callPackage;
+      runtimePackages = inputs.ghaf-runtime-appvm.lib.mkPackages { inherit pkgs; };
     in
     {
       #use the pkgs-by-name-for-flake-parts to get the packages
       # exposed to downstream projects
       pkgsDirectory = ./pkgs-by-name;
 
+      packages.ghaf-app-catalog = runtimePackages.ghaf-app-catalog;
+      packages.ghaf-runtime-appvm = runtimePackages.ghaf-runtime-appvm;
+      packages.ghaf-runtime-slot = runtimePackages.ghaf-runtime-slot;
+      packages.ghaf-runtime-store = runtimePackages.ghaf-runtime-store;
+      packages.ghaf-runtime-transport = runtimePackages.ghaf-runtime-transport;
       packages.logseald = inputs.logseald.lib.mkPackage { inherit pkgs; };
 
       apps.ghaf-ota-update = {

@@ -481,6 +481,7 @@ in
             source = "/persist/common";
             mountPoint = "/etc/common";
             proto = "virtiofs";
+            readOnly = vm.readOnlyCommon or false;
           }
         ];
 

@@ -48,7 +48,7 @@
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
         crane.follows = "givc/crane";
-        givc.follows = "givc";
+        # Keep the panel's GIVC pin until its Cargo.lock includes rustls for givc-client.
         treefmt-nix.follows = "treefmt-nix";
       };
     };
@@ -158,6 +158,11 @@
     # Cooperative CUDA Green Context scheduler used by gpu-vm.
     gpu-partition-manager = {
       url = "github:tiiuae/ghaf-gpu-partition-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    ghaf-runtime-appvm = {
+      url = "github:tiiuae/ghaf-runtime-appvm";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 

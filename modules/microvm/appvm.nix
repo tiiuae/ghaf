@@ -125,7 +125,7 @@ let
       microvmBootEnabled = config.ghaf.microvm-boot.enable or false;
     in
     {
-      autostart = !microvmBootEnabled;
+      autostart = vm.autostart && !microvmBootEnabled;
       inherit (inputs) nixpkgs;
       inherit (vm) evaluatedConfig;
     };
@@ -176,6 +176,8 @@ in
 {
   _file = ./appvm.nix;
 
+  imports = [ ./runtime-appvm ];
+
   options.ghaf.virtualization.microvm.appvm = {
     enable = lib.mkEnableOption "appvm";
 
@@ -208,6 +210,12 @@ in
         types.submodule {
           options = {
             enable = lib.mkEnableOption "this virtual machine";
+
+            autostart = mkOption {
+              type = types.bool;
+              default = true;
+              description = "Start this AppVM during host boot.";
+            };
 
             evaluatedConfig = lib.mkOption {
               type = lib.types.nullOr lib.types.unspecified;

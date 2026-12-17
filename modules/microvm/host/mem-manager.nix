@@ -53,6 +53,8 @@ in
           lib.optionalAttrs (appvmConfig != null) {
             "ghaf-mem-manager-${name}" = {
               description = "Manage MicroVM '${name}' memory levels";
+              wantedBy = lib.optional (!config.microvm.vms.${name}.autostart) "microvm@${name}.service";
+              partOf = [ "microvm@${name}.service" ];
               after = [ "microvm@${name}.service" ];
               requires = [ "microvm@${name}.service" ];
               serviceConfig = {
@@ -67,7 +69,8 @@ in
       {
         balloon-manager =
           let
-            balloonvmnames = map (name: "ghaf-mem-manager-" + name + ".service") balloonvms;
+            atBoot = builtins.filter (name: config.microvm.vms.${name}.autostart) balloonvms;
+            balloonvmnames = map (name: "ghaf-mem-manager-" + name + ".service") atBoot;
           in
           {
             description = "Manage MicroVM balloons";

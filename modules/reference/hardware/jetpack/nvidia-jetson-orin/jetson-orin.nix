@@ -26,7 +26,8 @@ let
   # sd-image default when config.sdImage is absent (e.g. verity image builds),
   # so this evaluates in module sets that do not use the sd-image format.
   espLabel = config.sdImage.firmwarePartitionName or "FIRMWARE";
-  rtcSeedAnchorPath = "/var/lib/systemd/timesync/clock";
+  timesyncDir = "/var/lib/systemd/timesync";
+  rtcSeedAnchorPath = "${timesyncDir}/clock";
   rtcSeedMaxAheadSeconds = 180 * 24 * 60 * 60;
   rtcSeedMinEpochSeconds = 1704067200; # 2024-01-01T00:00:00Z
   # Absolute upper bound, used when there is no anchor to measure "ahead of" from.
@@ -1086,10 +1087,19 @@ in
       ];
     };
 
-    fileSystems = mkIf (cfg.diskEncryption.enable && !verityEnabled) {
-      "/" = lib.mkForce {
-        device = "/dev/mapper/${cfg.diskEncryption.mapperName}";
-        fsType = "ext4";
+    fileSystems = {
+      "/" = mkIf (cfg.diskEncryption.enable && !verityEnabled) (
+        lib.mkForce {
+          device = "/dev/mapper/${cfg.diskEncryption.mapperName}";
+          fsType = "ext4";
+        }
+      );
+      # The verity host root is tmpfs. Retain the last synchronized clock across boots.
+      ${timesyncDir} = mkIf verityEnabled {
+        device = "/persist/host/timesync";
+        fsType = "none";
+        options = [ "bind" ];
+        depends = [ "/persist" ];
       };
     };
 
@@ -1104,7 +1114,11 @@ in
 
     systemd.services."ghaf-seed-time-from-rtc@" = {
       description = "Seed system time from plausible RTC value (%I)";
+      wants = [ "dev-%i.device" ];
+      after = [ "dev-%i.device" ];
       unitConfig = {
+        DefaultDependencies = false;
+        RequiresMountsFor = [ timesyncDir ];
         ConditionPathExists = [
           "/sys/class/rtc/%I/since_epoch"
         ];
@@ -1114,6 +1128,13 @@ in
         RemainAfterExit = false;
         ExecStart = "${lib.getExe rtcSeedTimeFromRtc} %I";
       };
+    };
+
+    # On a fresh image timesyncd creates an anchor at its compiled-in epoch.
+    # Let the RTC seeder inspect the persistent directory first.
+    systemd.services.systemd-timesyncd = mkIf config.services.timesyncd.enable {
+      wants = [ "ghaf-seed-time-from-rtc@rtc0.service" ];
+      after = [ "ghaf-seed-time-from-rtc@rtc0.service" ];
     };
 
     systemd.services.ftpm-driver = mkIf cfg.optee.ftpm.enable {

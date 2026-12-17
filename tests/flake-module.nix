@@ -50,6 +50,7 @@
           cosmic-headless-greeter = pkgs.callPackage ./cosmic/headless-greeter.nix { inherit self; };
           flatpak-options = pkgs.callPackage ./flatpak/options.nix { inherit self; };
           microvm-tpm-vmm-parity = pkgs.callPackage ./microvm/tpm-vmm-parity.nix { inherit self; };
+          runtime-appvm-platforms = pkgs.callPackage ./microvm/runtime-appvm-platforms.nix { inherit self; };
           org-config = pkgs.callPackage ./org-config { inherit self; };
           orin-crosvm-targets = pkgs.callPackage ./orin-crosvm-targets.nix { inherit self; };
           crosvm-shutdown = pkgs.callPackage ./crosvm-shutdown.nix { inherit self; };
@@ -59,6 +60,7 @@
           attack-mitigation-arp-spoofing = pkgs.callPackage ./attack-mitigation/arp-spoofing.nix { };
           attack-mitigation-mac-ip-spoofing = pkgs.callPackage ./attack-mitigation/mac-ip-spoofing.nix { };
           logging-recovery = pkgs.callPackage ./logging { };
+          journal-runtime-certificates = pkgs.callPackage ./logging/runtime-certificates.nix { };
           logging-logseald = pkgs.callPackage ./logseald { inherit self; };
           boot-health = pkgs.callPackage ./boot-health.nix { };
           update-esp = pkgs.callPackage ./update-esp.nix { };

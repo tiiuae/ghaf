@@ -1,12 +1,14 @@
 # SPDX-FileCopyrightText: 2022-2026 TII (SSRC) and the Ghaf contributors
 # SPDX-License-Identifier: Apache-2.0
-{ lib, ... }:
+{ config, lib, ... }:
 {
   # Keep the recovery menu available without delaying every normal boot by the
   # systemd-boot default timeout.
   boot.loader.timeout = lib.mkDefault 1;
 
   ghaf = {
+    virtualization.microvm.runtimeAppvm.enable = lib.mkDefault config.ghaf.profiles.debug.enable;
+
     hardware.usb.authorization = {
       enable = lib.mkDefault true;
       deauthorizeUnmatched = lib.mkDefault true;

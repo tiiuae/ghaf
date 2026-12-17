@@ -36,6 +36,13 @@
     ghaf-vms = final.callPackage ./pkgs-by-name/ghaf-vms/package.nix { };
     gpu-vm-partition-manager-sdk = inputs.gpu-partition-manager.lib.mkSdk { pkgs = final; };
     hardware-scan = final.callPackage ./pkgs-by-name/hardware-scan/package.nix { };
+    inherit (inputs.ghaf-runtime-appvm.lib.mkPackages { pkgs = final; })
+      ghaf-app-catalog
+      ghaf-runtime-appvm
+      ghaf-runtime-slot
+      ghaf-runtime-store
+      ghaf-runtime-transport
+      ;
     logseald = inputs.logseald.lib.mkPackage { pkgs = final; };
     make-checks = final.callPackage ./pkgs-by-name/make-checks/package.nix { };
     memsocket = final.callPackage ./pkgs-by-name/memsocket/package.nix { };

@@ -307,7 +307,7 @@ pinned updater's UEFI boot-counting fixture:
 
 ```bash
 nix build --no-link \
-  "github:tiiuae/ghaf-givc/$(jq -r '.nodes.givc.locked.rev' flake.lock)#checks.x86_64-linux.vmTests-ota-update-image"
+  "github:tiiuae/ghaf-givc/$(jq -r '.nodes[.nodes[.root].inputs.givc].locked.rev' flake.lock)#checks.x86_64-linux.vmTests-ota-update-image"
 ```
 
 That fixture re-arms attempts in its driver; it does not replace hardware testing

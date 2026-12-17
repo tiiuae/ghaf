@@ -1,0 +1,90 @@
+---
+title: Install and test runtime AppVMs
+---
+{/*
+SPDX-FileCopyrightText: 2026 TII (SSRC) and the Ghaf contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+*/}
+
+## What the proof of concept protects
+
+Each installed app runs in its own virtual machine (app-vm). It has a private home directory and its own writable Nix store. Other apps have separate files. The **Unsafe share** folder lets an app exchange files with the desktop.
+
+Apps belong to the device. Anyone who can use **Ghaf App Store** on that device can launch the same apps, read their saved files and uninstall them. This debug setup assumes one desktop user.
+
+All apps have network access. On Intel laptops, every app can play sound and use the microphone through `audio-vm` without a permission prompt. Orin app-vms have no audio service. On Intel, you can assign a spare USB drive to a running app-vm.
+
+## Try it
+
+Use an Intel laptop debug image or the Orin AGX verity debug image. Log in to COSMIC and connect to the internet for installation.
+
+1. Press **Super** or click **Applications** in the dock. Search the **App Library** for **Ghaf App Store** and open it. You can also run `ghaf-runtime-store` in a terminal in `gui-vm`.
+2. **Ghaf App Store** checks which apps are available and shows the estimated download size. Click **Install** next to **galculator**. Follow the current step in its row. Once it says **Installed**, click **Launch**.
+3. Click **Install** next to **mousepad**. Launch **galculator** again during the installation. Once **mousepad** is installed, launch it and save a file in its private home.
+4. Search the **App Library** for both apps. The coloured badge identifies the app-vm. Disconnect the network and reboot. Log in, open **mousepad** from the **App Library** and reopen the saved file.
+5. With **mousepad** still running, click **Uninstall…** for **galculator** and confirm. Check that its launcher disappears and **mousepad** still works.
+
+### Install, cancel and retry
+
+Each installed app reserves one of eight places, called slots, even while closed. **Ghaf App Store** shows how many are in use. Uninstall an app to free a slot. Reinstalling may assign a different slot and badge colour.
+
+During installation, **Cancel installation…** removes the partial installation and frees its slot. After a failure, fix the problem shown in the row and click **Retry install**, or choose **Uninstall…** to discard the partial installation.
+
+Uninstalling erases the app’s private files. Files in **Unsafe share** survive. If a different app takes the slot, the original files move to `/Shares/Archived galculator (rtapp-1-vm) <uuid>` in `gui-vm`, using the previous app and slot names.
+
+### Updates and offline use
+
+Installation saves a private copy of the files the app needs from the system image. After a system update, the app can still use those files offline. **Needs repair** means an older installation lacks this copy. Connect to the network and click **Retry install** to restore the missing files.
+
+**Ghaf App Store** indicates when the catalog offers a newer version. Installed apps keep their original version across system updates. To receive a security fix, back up your files outside the app’s private home, uninstall the app and install the new version.
+
+**Slot unavailable** means the new image has fewer slots. The private files are still on disk. Boot an image with the previous slot count to access them. If you can discard the files, uninstall the app and reinstall it in a free slot.
+
+## Developer notes
+
+### Images and capacity
+
+Build `nix build .#intel-laptop-debug` or `nix build .#nvidia-jetson-orin-agx-verity-debug` from the Ghaf checkout. The generic Intel debug images include the proof of concept. Set `ghaf.virtualization.microvm.runtimeAppvm.enable = false;` in a target to disable it.
+
+Set `ghaf.virtualization.microvm.runtimeAppvm.slotCount` when building the image. Eight is the default because each slot needs a unique identity, address and system services configured at build time. Unused slots stay stopped. By default, each running app-vm has two virtual CPUs and up to 1.5 GiB RAM. The host can reclaim idle memory down to 768 MiB. To change one slot at build time, set `ghaf.virtualization.vmConfig.appvms.rtapp-2 = { mem = 512; vcpu = 1; };` for example. With the default balloon ratio, that slot gets one virtual CPU and 512 MiB to 1 GiB of RAM, whichever app occupies it.
+
+Each app can use up to 8 GiB for packages and 2 GiB for its private home. The disk images grow as data is written. Eight full app-vms can consume about 80 GiB of disk space. Installation checks free space on the host and in the app-vm for both the downloaded packages and the private copy of system files.
+
+Run `sudo ghaf-runtime-appvm list` on the host to see assignments. Changes made from the host appear in the **App Library** within five minutes. **Ghaf App Store** updates launchers immediately after installation or uninstall.
+
+### Test USB storage on Intel
+
+Use a spare, unmounted USB drive with no sensitive files. Keep the system boot drive connected. Install and launch **galculator** first so the host assigns and starts its app-vm. On the host, find its `vm` value and the spare drive’s device node.
+
+```sh
+sudo ghaf-runtime-appvm list
+sudo ghaf-device -t unix usb list
+```
+
+The debug image allows manual assignment of USB mass storage to any configured slot. Substitute the actual device node and app-vm name below. Unmount the drive in the app-vm before detaching it. Uninstalling the app also releases its USB assignments.
+
+```sh
+sudo ghaf-device -t unix usb attach --devnode /dev/bus/usb/001/005 --vm rtapp-1-vm
+sudo ghaf-device -t unix usb detach --devnode /dev/bus/usb/001/005
+```
+
+### Test offline launch after a system update
+
+Start with no apps installed. Run the following phases of `tests/microvm/runtime-appvm/test-device.sh` as root on the host with guest SSH access and the desktop unlocked.
+
+1. Run `online` to install both apps and record which system files they use.
+2. Prepare a new boot image that omits at least one of those files. Keep the existing app disks and select the new image for the next boot.
+3. Disconnect the internet and run `reboot-offline --confirm-reboot`. Log in to COSMIC after reboot.
+4. Run `offline-updated`. It checks that both apps open and that a missing system file came from the app’s private copy. Run `cleanup` to remove the test installations.
+
+### Catalog
+
+The bundled catalog offers galculator, Mousepad and Firefox. To test a larger download, install Firefox and open a page in its app-vm. The App Store downloads the browser only when you install it.
+
+For an Intel laptop, use `x86_64-linux`. For Orin AGX, use `aarch64-linux`. To offer more apps, generate a catalog for the target architecture from the Ghaf checkout. Include every app you want to offer. This example adds Inkscape.
+
+```sh
+nix run .#ghaf-app-catalog -- --system x86_64-linux galculator mousepad firefox inkscape > catalog.json
+```
+
+For optional hourly updates, serve the file over HTTPS and set `ghaf.virtualization.microvm.runtimeAppvm.catalogUrl` to its URL in the target configuration. The host downloads the catalog from this trusted URL and validates it before replacing the previous copy. Without a URL, the host uses the bundled catalog even if an earlier image downloaded a catalog. Click **Refresh** in **Ghaf App Store** to reload the host’s current list.
