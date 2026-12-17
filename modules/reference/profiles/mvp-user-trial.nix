@@ -164,10 +164,7 @@ in
               allow = [
                 {
                   interfaceClass = 14;
-                  removable = [
-                    "fixed"
-                    "unknown"
-                  ];
+                  removable = [ "fixed" ];
                   description = "Video (built-in cameras)";
                 }
               ]
