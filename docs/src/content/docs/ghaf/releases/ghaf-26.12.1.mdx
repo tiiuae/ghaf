@@ -1,0 +1,133 @@
+---
+title: Release ghaf-26.12.1
+sidebar:
+  order: 9962
+  badge:
+    text: Latest
+    variant: success
+
+---
+
+This is monthly Ghaf release which has been fully tested on Nvidia Orin NX, Nvidia Orin AGX, Lenovo X1 Carbon Gen11 and System76 Darter Pro platforms
+
+## Release Tag
+
+https://github.com/tiiuae/ghaf/releases/tag/ghaf-26.12.1
+
+## Supported Hardware
+
+Reference HW platforms:
+* Lenovo ThinkPad X1 Carbon Gen 11
+* System76 Darter Pro
+* Nvidia Jetson Orin NX & AGX
+
+Generic HW support:
+
+* Generic x86_64 systems supporting UEFI boot and hardware virtualization
+* Hardware compatibility may vary depending on graphics, networking, audio, and peripheral devices
+
+## What's New
+
+🚀 Features
+
+    cosmic: Show ghaf vm as app source in app library - (3eec554)
+    cosmic: Replace the kill switch and usb applets with ghaf-device-applet - (0e2965f)
+    desktop: Mark vm apps with a badge instead of a name prefix - (8ea9767)
+    fortivpn: Integrate Ghaf FortiVPN - (619b64b)
+    led-proxy: Add led-proxy - (aa982f1)
+    network-stats: Integrate network stats - (c11e6ef)
+    nvidia: Use the default LTS kernel in passthrough guests - (a0d9a3a)
+    orin: Portable flash scripts - (a53ea70)
+    orin: Portable image Nix build output - (a25a63c)
+    orin: Closure build option for all flash options - (89e6a1f)
+    screen-recorder: Show a tray icon while recording - (2c4a637)
+    screen-recorder: Add a Record Screen launcher - (daf6944)
+    update: Enable offline A/B imports across VMs (#2380) - (0ed6773)
+    waypipe: Separate vm prefix from window title with a dot - (99cd23e)
+
+🐛 Bug Fixes
+
+    build: Remove the unused Spectrum source input - (84536cc)
+    ci: Check fork PR authors before automatic approval - (234e306)
+    cosmic: Show correct host dmi in cosmic-settings about page - (8b12b88)
+    cosmic: Show the network page in initial setup - (75e390e)
+    cosmic: Draw only the vm colour in the focus outline - (afee507)
+    cosmic: Use the accent colour for the active window hint - (6ab226b)
+    cross: Avoid duplicate IBus override installation - (b93ccb2)
+    eventproxy: Bump givc - (82dc93e)
+    fingerprint: Keep reader connected during suspend - (98b3c5f)
+    flatpak: Show icons of apps installed after login - (7478628)
+    gala: Fetch the zips from the Hetzner bucket - (e27e8d7)
+    inputs: Fix the input follows to reduce dup - (515a980)
+    intel-laptop: Blacklist the X1 Carbon LJCA camera bridge - (44e752a)
+    microvm: Order swtpm service startup and shutdown - (1660e26)
+    microvm: Require nonempty app VM names matching attribute keys - (ee60026)
+    orin: Remove jetpack-nixos overlays - (9147752)
+    orin: Pin JetPack with safe EFI kernel placement - (4543130)
+    screen-recorder: Report recording start only once it begins - (fbb99ac)
+    screen-recorder: Make the recording shortcut more reliable - (b7a76d2)
+    screen-recorder: Show the app icon in notifications - (37976ae)
+    serial: Show shutdown logs on serial consoles - (764d9d6)
+    theming: Disable qt theming by default - (53a2950)
+    udiskie: Change tray icon - (8d4c5d1)
+    usb: Keep mass storage attached across suspend - (ab736bf)
+    user-provision: Read non-interactive password from stdin - (ae0f24f)
+    xdg/media-vm: Tighter sandbox, use unique filenames - (5566f56)
+
+🚜 Refactor
+
+    bluetooth: Drop leftover blueman integration - (a80d6eb)
+    cosmic: Drop the settings daemon restart after resume - (2bc1219)
+    eval: Turn off Stylix package overlays by default - (d734393)
+    eval: Use host packages for Orin VMs - (f99478b)
+    eval: Use host packages for VM target guests - (d718ce2)
+    eval: Reuse host packages in disko image builds - (692c3bd)
+    Remove desktop entries without rebuilding packages - (4dfeee5)
+
+📚 Documentation
+
+    features: Link CI builds to archive.vedenemo.dev - (a91c6fb)
+    fortivpn: Document VPN configuration and security - (50791a8)
+    update: Link secure A/B guides from the index and overview - (8b6d2ee)
+    Add 26.11.1 release note - (1fa06c1)
+
+⏩ Dependency Updates
+
+    docs: Update the docs dependencies - (e9b000e)
+    flake: Update all flake inputs - (7b3775e)
+    ghafpkgs: Return to upstream main - (284ce3b)
+    jetpack-nixos: Rebase to upstream - (93ecd8f)
+    update: Follow upstream repositories for offline updates - (86f0d3f)
+    Version number - (f080cfa)
+    Version number - (ca7bf50)
+
+⚙️ Miscellaneous Tasks
+
+    dependabot: Group docs npm updates - (9ce5907)
+    installer: Boot stock nixpkgs kernels in the live images - (56e8174)
+    microvm: Apply the virtio-tpm patch to all crosvm guests - (56ddb96)
+    Remove apt setup and runner diagnostics - (9b4d7da)
+
+## Bug fixes
+
+Fixed bugs that were present in the previous release
+
+* Nvidia: Flash with secure boot fails on Orin NX
+
+# Known Issues and Limitations
+
+| Issue                                                                                                     | Status      | Comments                                                                   |
+| --------------------------------------------------------------------------------------------------------- | ----------- | -------------------------------------------------------------------------- |
+| **x86**                                                                                             |             |                                                                            |
+| Display stays on during suspension | In Progress | Intermittent issue, under investigation |
+| USB mouse not working after suspension | In Progress | Intermittent issue, replugging the mouse helps, under investigation |
+| GALA does not work | In Progress | Issue is under investigation
+| User can not enroll fingerprints after suspension | In Progress | Issue is under investigation |
+| **NVIDIA Jetson AGX Orin / Orin NX**                                                                      |             |                                                                            |
+| General instabilities in gui-vm | In Progress | Issues are under investigation |
+
+## Installation Instructions
+
+Released images are available at https://archive.vedenemo.dev/
+
+Download the required image and use the following instructions: [Build and Run](https://ghaf.tii.ae/ghaf/dev/ref/build_and_run)
