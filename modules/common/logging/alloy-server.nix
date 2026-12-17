@@ -66,6 +66,18 @@ let
       regex         = "(.+)"
     }
     rule {
+      source_labels = ["service_name"]
+      regex         = "^(app-com[.].+)-[0-9]+[.]scope$"
+      target_label  = "service_name"
+      replacement   = "$1.scope"
+    }
+    rule {
+      source_labels = ["service_name"]
+      regex         = "^tmp-tmp.*([.](scope|mount|service))$"
+      target_label  = "service_name"
+      replacement   = "tmp-tmp$1"
+    }
+    rule {
       source_labels = ["__journal__transport"]
       target_label  = "transport"
     }
@@ -91,18 +103,6 @@ let
         source_labels = ["log_path", "__journal_ghaf_startup_transport"]
         regex = "startup;(.*)"
         target_label = "transport"
-      }
-      rule {
-        source_labels = ["service_name"]
-        regex         = "^(app-com[.].+)-[0-9]+[.]scope$"
-        target_label  = "service_name"
-        replacement   = "$1.scope"
-      }
-      rule {
-        source_labels = ["service_name"]
-        regex         = "^tmp-tmp.*([.](scope|mount|service))$"
-        target_label  = "service_name"
-        replacement   = "tmp-tmp$1"
       }
     ''}
   '';
