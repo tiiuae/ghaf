@@ -323,6 +323,7 @@ in
             ExecStartPost = "${pkgs.systemd}/bin/systemctl reset-failed spire-refresh-identity-after-time-sync.service";
             Restart = "on-failure";
             RestartSec = "5s";
+            LogLevelMax = "notice";
           };
         };
         spire-create-workload-entries = {
