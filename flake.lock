@@ -473,15 +473,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796208022,
-        "narHash": "sha256-CXGdrVJCmnlosmtO+h9wRwZX+V/5uiAuC7M8EJhSDbw=",
-        "owner": "tiiuae",
+        "lastModified": 1796989838,
+        "narHash": "sha256-Gw2hUTQB8C8sYf2+Pr34ErlPsNJKNm8YSnxQzaZPYcE=",
+        "owner": "avnik",
         "repo": "ghaf-givc",
-        "rev": "f24cfe71a37ee0e175d34c298f77ac7a4e8812bc",
+        "rev": "fdbc2111bbad35745d02780a212ed3955f090d6c",
         "type": "github"
       },
       "original": {
-        "owner": "tiiuae",
+        "owner": "avnik",
+        "ref": "avnik/rust-agent",
         "repo": "ghaf-givc",
         "type": "github"
       }
