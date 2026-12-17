@@ -87,6 +87,7 @@ let
     && lib.all (id: builtins.elem id (map (app: app.id) catalog.apps)) [
       "galculator"
       "mousepad"
+      "firefox"
     ]
     && lib.all (app: app.system == system) catalog.apps;
   sameIdentity =

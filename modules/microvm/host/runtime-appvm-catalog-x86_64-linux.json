@@ -18,6 +18,15 @@
       "system": "x86_64-linux",
       "entryPoint": "/nix/store/76fkam84chgvh75r5lgb4s03y2a2r86j-mousepad-0.7.0/bin/mousepad",
       "outPath": "/nix/store/76fkam84chgvh75r5lgb4s03y2a2r86j-mousepad-0.7.0"
+    },
+    {
+      "id": "firefox",
+      "name": "firefox",
+      "description": "Web browser built from Firefox source tree",
+      "version": "161.0.1",
+      "system": "x86_64-linux",
+      "entryPoint": "/nix/store/7dd4ckwal1qbd0i16b980zijbvwjq4mr-firefox-161.0.1/bin/firefox",
+      "outPath": "/nix/store/7dd4ckwal1qbd0i16b980zijbvwjq4mr-firefox-161.0.1"
     }
   ]
 }
