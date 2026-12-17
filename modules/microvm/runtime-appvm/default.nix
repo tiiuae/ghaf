@@ -221,6 +221,7 @@ in
             slotAddresses = lib.genAttrs slots (slot: config.ghaf.networking.hosts.${slot}.ipv4);
             homeSizeMiB = homeMiB;
             perSlotInventory = true;
+            useOnlineCatalog = cfg.catalogUrl != null;
             system = pkgs.stdenv.hostPlatform.system;
             guestCapacityBytes = capacityMiB * 1024 * 1024;
             givcArgs = lib.filter (arg: arg != "") (

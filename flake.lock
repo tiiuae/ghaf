@@ -388,11 +388,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797256882,
-        "narHash": "sha256-yD6ROSx1SF1guJLgYhqUcRTcnLre92a62lwd2LDsjXk=",
+        "lastModified": 1797500123,
+        "narHash": "sha256-WpzBNeWO9rE2f4nUiq/TUUJI5yGVhrAvP4zqlYWrDE4=",
         "owner": "tiiuae",
         "repo": "ghaf-runtime-appvm",
-        "rev": "145919da4ef5fe5e32eded39794123211af6fb50",
+        "rev": "443e0b5a3260d6f3c1e6eb927af343d7c30c9d83",
         "type": "github"
       },
       "original": {

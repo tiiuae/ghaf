@@ -9,6 +9,15 @@ let
   inherit (self) nixosConfigurations;
   intel = nixosConfigurations.intel-laptop-debug;
   laptop = intel.config;
+  withUpdates =
+    (intel.extendModules {
+      modules = [
+        { ghaf.virtualization.microvm.runtimeAppvm.catalogUrl = "https://example.org/catalog.json"; }
+      ];
+    }).config;
+  usesOnlineCatalog =
+    host:
+    (builtins.fromJSON host.environment.etc."ghaf/runtime-appvm/config.json".text).useOnlineCatalog;
   withoutRuntime =
     (intel.extendModules {
       modules = [ { ghaf.virtualization.microvm.runtimeAppvm.enable = false; } ];
@@ -73,6 +82,8 @@ let
     && builtins.elem "ghaf-runtime-ca.service" receiver.requires
     && builtins.elem "ghaf-runtime-ca.service" receiver.after
     && !(host.systemd.sockets ? ghaf-runtime-pulse)
+    && !(usesOnlineCatalog host)
+    && !(host.systemd.timers ? ghaf-runtime-catalog)
     && lib.all (id: builtins.elem id (map (app: app.id) catalog.apps)) [
       "galculator"
       "mousepad"
@@ -85,6 +96,9 @@ let
     in
     identity withoutRuntime == identity laptop;
 in
+assert lib.assertMsg (
+  usesOnlineCatalog withUpdates && withUpdates.systemd.timers ? ghaf-runtime-catalog
+) "Opting into HTTPS catalog updates must enable both download and use";
 assert lib.assertMsg (checkSlots laptop "x86_64-linux"
   true
 ) "Invalid Intel laptop runtime AppVM configuration";

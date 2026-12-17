@@ -82,7 +82,7 @@ in
           OnUnitActiveSec = "1h";
         };
       };
-      tmpfiles.rules = [
+      tmpfiles.rules = lib.optionals (cfg.catalogUrl != null) [
         "d ${catalogDir} 0750 ghaf-runtime-catalog ghaf-runtime-catalog -"
         # Adopt the previous StateDirectory once on hosts with a persistent root.
         "C ${catalogDir}/catalog.json 0644 root root - /var/lib/private/ghaf-runtime-appvm/catalog.json"
@@ -116,7 +116,7 @@ in
         '';
       };
     };
-    users = {
+    users = lib.mkIf (cfg.catalogUrl != null) {
       users.ghaf-runtime-catalog = {
         isSystemUser = true;
         group = "ghaf-runtime-catalog";

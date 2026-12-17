@@ -85,4 +85,4 @@ For an Intel laptop, use `x86_64-linux`. For Orin AGX, use `aarch64-linux`. To o
 nix run .#ghaf-app-catalog -- --system x86_64-linux galculator mousepad inkscape > catalog.json
 ```
 
-For optional hourly updates, serve the file over HTTPS and set `ghaf.virtualization.microvm.runtimeAppvm.catalogUrl` to its URL in the target configuration. The host downloads the catalog from this trusted URL and validates it before replacing the previous copy. Without a URL, the image includes a local catalog. Click **Refresh** in **Ghaf App Store** to reload the host’s current list.
+For optional hourly updates, serve the file over HTTPS and set `ghaf.virtualization.microvm.runtimeAppvm.catalogUrl` to its URL in the target configuration. The host downloads the catalog from this trusted URL and validates it before replacing the previous copy. Without a URL, the host uses the bundled catalog even if an earlier image downloaded a catalog. Click **Refresh** in **Ghaf App Store** to reload the host’s current list.
