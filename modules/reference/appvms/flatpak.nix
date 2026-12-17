@@ -128,8 +128,7 @@ let
 
           rm -rf "$UNSAFE_SHARE_DIR"
           # COSMIC lists icon themes once per login, so hicolor must exist before the first install
-          install -Dm644 ${pkgs.hicolor-icon-theme}/share/icons/hicolor/index.theme \
-            "$UNSAFE_SHARE_DIR/share/icons/hicolor/index.theme"
+          mkdir -p "$UNSAFE_SHARE_DIR/share/icons/hicolor"
 
           [[ ! -d "$EXPORTS_DIR" ]] && exit 0
 
@@ -139,6 +138,7 @@ let
             || echo "Failed to copy flatpak desktop entries to $UNSAFE_SHARE_DIR"
           # gui-vm can neither D-Bus activate the apps nor hand them files yet
           rm -rf "$UNSAFE_SHARE_DIR/share/dbus-1" "$DESKTOP_DIR/mimeinfo.cache"
+          rm -f "$UNSAFE_SHARE_DIR/share/icons/hicolor/index.theme"
 
           add_desktop_actions() {
             # Action display names
