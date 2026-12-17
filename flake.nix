@@ -48,7 +48,7 @@
         nixpkgs.follows = "nixpkgs";
         flake-utils.follows = "flake-utils";
         crane.follows = "givc/crane";
-        givc.follows = "givc";
+        # Keep the panel's GIVC pin until its Cargo.lock includes rustls for givc-client.
         treefmt-nix.follows = "treefmt-nix";
       };
     };

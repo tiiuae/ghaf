@@ -132,9 +132,7 @@
         "flake-utils": [
           "flake-utils"
         ],
-        "givc": [
-          "givc"
-        ],
+        "givc": "givc",
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -182,6 +180,28 @@
       }
     },
     "devshell": {
+      "inputs": {
+        "nixpkgs": [
+          "ctrl-panel",
+          "givc",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791918082,
+        "narHash": "sha256-oN9JrhRfHa7MUTdUq+11dHn7u0Z4WfEA4mhzBq0/zoQ=",
+        "owner": "numtide",
+        "repo": "devshell",
+        "rev": "9e29c63dde99a2d80c94b3d024c9768c01544558",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "devshell",
+        "type": "github"
+      }
+    },
+    "devshell_2": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
@@ -253,7 +273,61 @@
         "type": "github"
       }
     },
+    "flake-compat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1767039857,
+        "narHash": "sha256-vNpUSpF5Nuw8xvDLj2KCwwksIbjua2LZCqhV1LNRDns=",
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "rev": "5edf11c44bc78a0d334f6334cdaf7d60d732daab",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
+    "flake-compat_3": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1761640442,
+        "narHash": "sha256-AtrEP6Jmdvrqiv4x2xa5mrtaIp3OEe8uBYCDZDS+hu8=",
+        "owner": "nix-community",
+        "repo": "flake-compat",
+        "rev": "4a56054d8ffc173222d09dad23adf4ba946c8884",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "flake-compat",
+        "type": "github"
+      }
+    },
     "flake-parts": {
+      "inputs": {
+        "nixpkgs-lib": [
+          "ctrl-panel",
+          "givc",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1790898470,
+        "narHash": "sha256-zTwuwezD0w3hpga6a6P8emidzAZFyWqlNeRBlpWOOl8=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "024633cd702b10285db5cb19b40ad48d2399ba60",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
+    "flake-parts_2": {
       "inputs": {
         "nixpkgs-lib": [
           "nixpkgs"
@@ -274,6 +348,36 @@
       }
     },
     "flake-root": {
+      "locked": {
+        "lastModified": 1723604017,
+        "narHash": "sha256-rBtQ8gg+Dn4Sx/s+pvjdq3CB2wQNzx9XGFq/JVGCB6k=",
+        "owner": "srid",
+        "repo": "flake-root",
+        "rev": "b759a56851e10cb13f6b8e5698af7b59c44be26e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "srid",
+        "repo": "flake-root",
+        "type": "github"
+      }
+    },
+    "flake-root_2": {
+      "locked": {
+        "lastModified": 1723604017,
+        "narHash": "sha256-rBtQ8gg+Dn4Sx/s+pvjdq3CB2wQNzx9XGFq/JVGCB6k=",
+        "owner": "srid",
+        "repo": "flake-root",
+        "rev": "b759a56851e10cb13f6b8e5698af7b59c44be26e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "srid",
+        "repo": "flake-root",
+        "type": "github"
+      }
+    },
+    "flake-root_3": {
       "locked": {
         "lastModified": 1723604017,
         "narHash": "sha256-rBtQ8gg+Dn4Sx/s+pvjdq3CB2wQNzx9XGFq/JVGCB6k=",
@@ -404,6 +508,51 @@
     "ghafpkgs": {
       "inputs": {
         "crane": [
+          "ctrl-panel",
+          "givc",
+          "crane"
+        ],
+        "devshell": [
+          "ctrl-panel",
+          "givc",
+          "devshell"
+        ],
+        "flake-compat": "flake-compat",
+        "flake-parts": [
+          "ctrl-panel",
+          "givc",
+          "flake-parts"
+        ],
+        "flake-root": "flake-root_2",
+        "git-hooks-nix": "git-hooks-nix",
+        "nixpkgs": [
+          "ctrl-panel",
+          "givc",
+          "nixpkgs"
+        ],
+        "treefmt-nix": [
+          "ctrl-panel",
+          "givc",
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1790750631,
+        "narHash": "sha256-2jChZikcnI6+vFacvlEGWKYyp4urfTyogK5JNJSq+9Y=",
+        "owner": "tiiuae",
+        "repo": "ghafpkgs",
+        "rev": "b45de259054ea773cbd664127e240aa4b1af1aa4",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tiiuae",
+        "repo": "ghafpkgs",
+        "type": "github"
+      }
+    },
+    "ghafpkgs_2": {
+      "inputs": {
+        "crane": [
           "givc",
           "crane"
         ],
@@ -447,6 +596,35 @@
     "git-hooks-nix": {
       "inputs": {
         "flake-compat": [
+          "ctrl-panel",
+          "givc",
+          "ghafpkgs",
+          "flake-compat"
+        ],
+        "nixpkgs": [
+          "ctrl-panel",
+          "givc",
+          "ghafpkgs",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1787424939,
+        "narHash": "sha256-O2tBn84NNuHrnqNVxx/XqsXwfYvS1YwBh+7CBnbCYsk=",
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "rev": "809414f0cdadf82cf11b06c2b29ba9b3168b3297",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cachix",
+        "repo": "git-hooks.nix",
+        "type": "github"
+      }
+    },
+    "git-hooks-nix_2": {
+      "inputs": {
+        "flake-compat": [
           "flake-compat"
         ],
         "nixpkgs": [
@@ -468,6 +646,41 @@
       }
     },
     "givc": {
+      "inputs": {
+        "crane": [
+          "ctrl-panel",
+          "crane"
+        ],
+        "devshell": "devshell",
+        "flake-parts": "flake-parts",
+        "flake-root": "flake-root",
+        "ghafpkgs": "ghafpkgs",
+        "nixpkgs": [
+          "ctrl-panel",
+          "nixpkgs"
+        ],
+        "pre-commit-hooks-nix": "pre-commit-hooks-nix",
+        "treefmt-nix": [
+          "ctrl-panel",
+          "treefmt-nix"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796208022,
+        "narHash": "sha256-CXGdrVJCmnlosmtO+h9wRwZX+V/5uiAuC7M8EJhSDbw=",
+        "ref": "refs/heads/main",
+        "rev": "f24cfe71a37ee0e175d34c298f77ac7a4e8812bc",
+        "revCount": 1220,
+        "type": "git",
+        "url": "https://github.com/tiiuae/ghaf-givc"
+      },
+      "original": {
+        "rev": "f24cfe71a37ee0e175d34c298f77ac7a4e8812bc",
+        "type": "git",
+        "url": "https://github.com/tiiuae/ghaf-givc"
+      }
+    },
+    "givc_2": {
       "inputs": {
         "crane": "crane",
         "devshell": [
@@ -493,11 +706,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797256636,
-        "narHash": "sha256-vtxh4lnXM3NRBeyEcHZD+KrHHGU4WppHiz9pdhi/dt0=",
+        "lastModified": 1797500657,
+        "narHash": "sha256-VSOPNPiA7YSrKzRnBqz+B7vq724ZouRldfxmXp6HNNg=",
         "owner": "tiiuae",
         "repo": "ghaf-givc",
-        "rev": "662465e83dc8341057e0327e97d7f2309d9f9cc0",
+        "rev": "ba8187216f5cf51c7094642ce4995be1410f2e75",
         "type": "github"
       },
       "original": {
@@ -795,6 +1008,29 @@
         "type": "github"
       }
     },
+    "pre-commit-hooks-nix": {
+      "inputs": {
+        "flake-compat": "flake-compat_2",
+        "nixpkgs": [
+          "ctrl-panel",
+          "givc",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1791909798,
+        "narHash": "sha256-VAhpCOmrun/KXimYfR8NM88bciKCui7CqHHhThSzgag=",
+        "owner": "cachix",
+        "repo": "pre-commit-hooks.nix",
+        "rev": "1ba1dbfe28738c9a71c266be6efa5b89e75491a9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cachix",
+        "repo": "pre-commit-hooks.nix",
+        "type": "github"
+      }
+    },
     "preservation": {
       "locked": {
         "lastModified": 1792953443,
@@ -814,18 +1050,18 @@
       "inputs": {
         "ci-test-automation": "ci-test-automation",
         "ctrl-panel": "ctrl-panel",
-        "devshell": "devshell",
+        "devshell": "devshell_2",
         "disko": "disko",
-        "flake-compat": "flake-compat",
-        "flake-parts": "flake-parts",
-        "flake-root": "flake-root",
+        "flake-compat": "flake-compat_3",
+        "flake-parts": "flake-parts_2",
+        "flake-root": "flake-root_3",
         "flake-utils": "flake-utils",
         "ghaf-crosvm": "ghaf-crosvm",
         "ghaf-device-manager": "ghaf-device-manager",
         "ghaf-runtime-appvm": "ghaf-runtime-appvm",
-        "ghafpkgs": "ghafpkgs",
-        "git-hooks-nix": "git-hooks-nix",
-        "givc": "givc",
+        "ghafpkgs": "ghafpkgs_2",
+        "git-hooks-nix": "git-hooks-nix_2",
+        "givc": "givc_2",
         "gp-gui": "gp-gui",
         "gpu-partition-manager": "gpu-partition-manager",
         "jetpack-nixos": "jetpack-nixos",
