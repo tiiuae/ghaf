@@ -66,6 +66,18 @@ let
       regex         = "(.+)"
     }
     rule {
+      source_labels = ["service_name"]
+      regex         = "^(app-com[.].+)-[0-9]+[.]scope$"
+      target_label  = "service_name"
+      replacement   = "$1.scope"
+    }
+    rule {
+      source_labels = ["service_name"]
+      regex         = "^tmp-tmp.*([.](scope|mount|service))$"
+      target_label  = "service_name"
+      replacement   = "tmp-tmp$1"
+    }
+    rule {
       source_labels = ["__journal__transport"]
       target_label  = "transport"
     }
@@ -266,6 +278,11 @@ in
             ''}
             stage.drop {
               expression = "(GatewayAuthenticator::login|Gateway login succeeded|csd-wrapper|nmcli)"
+            }
+            stage.structured_metadata {
+              values = {
+                service_name_full = "",
+              }
             }
           }
           discovery.relabel "authenticatedJournal" {
