@@ -1,0 +1,20 @@
+# SPDX-FileCopyrightText: 2026 TII (SSRC) and the Ghaf contributors
+# SPDX-License-Identifier: Apache-2.0
+
+service ghaf-givc /system_ext/bin/ghaf-givc
+    class late_start
+    disabled
+    user root
+    group root inet
+    capabilities
+    stdio_to_kmsg
+
+service ghaf-givc-vsock /vendor/bin/socket_vsock_proxy -server_type=vsock -server_vsock_port=9000 -client_type=tcp -client_tcp_host=127.0.0.1 -client_tcp_port=9000
+    class late_start
+    disabled
+    user system
+    group system inet
+
+on property:sys.boot_completed=1 && property:ro.boot.ghaf_givc=1
+    start ghaf-givc
+    start ghaf-givc-vsock

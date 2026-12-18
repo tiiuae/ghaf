@@ -54,7 +54,7 @@ let
             rule "-p IPv4 ! --ip-src ${host.ipv4} -j DROP"
         )
       )
-    ) (config.microvm.vms or { })
+    ) (lib.ghaf.vm.nixosVms (config.microvm.vms or { }))
   );
 in
 {

@@ -19,7 +19,10 @@ let
 
   # Get list of active microvm names (empty if microvms not configured)
   activeMicrovms =
-    if config ? microvm && config.microvm ? vms then builtins.attrNames config.microvm.vms else [ ];
+    if config ? microvm && config.microvm ? vms then
+      builtins.attrNames (lib.ghaf.vm.nixosVms config.microvm.vms)
+    else
+      [ ];
 
   computeScript = pkgs.writeShellApplication {
     name = "ghaf-compute-hostname";

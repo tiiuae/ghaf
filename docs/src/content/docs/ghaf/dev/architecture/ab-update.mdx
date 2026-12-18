@@ -281,7 +281,9 @@ it does not replace the volume key.
 Trials start as `ghaf-<version>-<hash>+3.efi` and use one-shot boot selection.
 The healthy default is preserved until acceptance. Boot health checks a writable
 ESP mount, LUKS, dm-verity, store/persist mounts, configured core VMM services and the running
-generation. It does not wait for interactive login or check guest applications.
+generation. When [Android](/ghaf/dev/guides/android-guests#preserve-data-across-updates)
+is enabled, its VM service must also be active. Boot health does not wait for
+interactive login or check individual guest applications.
 
 On success it promotes the exact entry, atomically persists the accepted
 generation, then blesses it. A retry after persistence completes acceptance
