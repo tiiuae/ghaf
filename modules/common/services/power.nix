@@ -1178,6 +1178,12 @@ in
                         # Enable ttyS1 as the wakeup source used by the host
                         echo enabled > /sys/class/tty/ttyS1/power/wakeup
                         cat /dev/ttyS1 > /dev/null &
+                        # Battery updates must not wake the VM or abort the suspend
+                        for wakeup in /sys/class/power_supply/*/power/wakeup; do
+                          if [ -e "$wakeup" ]; then
+                            echo disabled > "$wakeup"
+                          fi
+                        done
                         # Arm wakeup_count so incoming ttyS1 data is treated as a wakeup event
                         wc=$(cat /sys/power/wakeup_count)
                         echo "$wc" > /sys/power/wakeup_count
