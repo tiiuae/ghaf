@@ -1113,6 +1113,7 @@ in
               ];
               before = [
                 "shutdown.target"
+                "givc-gui-vm.service"
               ];
               unitConfig.DefaultDependencies = false;
               serviceConfig = {
