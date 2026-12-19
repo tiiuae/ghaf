@@ -41,6 +41,8 @@ in
         # stream events would fire on every truncated flow.
         "group:*-events.rules"
         "group:files.rules"
+        # Informational and retired signatures in other groups still carry a Major tag.
+        "re:msg:\"ET (INFO|RETIRED)"
       ];
       reloadOnRulesetUpdate = true;
 
@@ -88,6 +90,14 @@ in
                 "http"
                 "quic"
               ];
+            };
+          }
+          {
+            # One readable line per alert in the journal, alongside the full record in eve.json.
+            syslog = {
+              enabled = true;
+              identity = "suricata-alert";
+              facility = "local5";
             };
           }
         ];

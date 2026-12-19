@@ -150,8 +150,11 @@ let
           # flower hashes same-pref rules in a single lookup pass.
           tc filter add dev "$name" ingress protocol ip pref 3 flower ip_proto icmp action pass \
             || error "failed to add ICMP-exclude filter on $name ingress"
-          tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto icmp action pass \
-            || error "failed to add ICMP-exclude filter on $name egress"
+          # Outgoing ICMP reaches the IDS's C2 rules only towards public addresses.
+          for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+            tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto icmp dst_ip "$net" action pass \
+              || error "failed to add ICMP-exclude filter for $net on $name egress"
+          done
           tc filter add dev "$name" ingress protocol ip pref 3 flower ip_proto udp dst_port 123 action pass \
             || error "failed to add NTP-exclude filter on $name ingress"
           tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto udp dst_port 123 action pass \
@@ -230,8 +233,10 @@ let
         || error "failed to add ARP-exclude filter on $name egress"
       tc filter add dev "$name" ingress protocol ip pref 3 flower ip_proto icmp action pass \
         || error "failed to add ICMP-exclude filter on $name ingress"
-      tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto icmp action pass \
-        || error "failed to add ICMP-exclude filter on $name egress"
+      for net in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16; do
+        tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto icmp dst_ip "$net" action pass \
+          || error "failed to add ICMP-exclude filter for $net on $name egress"
+      done
       tc filter add dev "$name" ingress protocol ip pref 3 flower ip_proto udp dst_port 123 action pass \
         || error "failed to add NTP-exclude filter on $name ingress"
       tc filter add dev "$name" egress protocol ip pref 3 flower ip_proto udp dst_port 123 action pass \
