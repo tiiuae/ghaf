@@ -13,6 +13,9 @@
 #define SKIP 0
 
 #define IP_OFFSET 0x1fff
+#define TCP_FLAGS_OFF 13
+#define TCP_FIN 0x01
+#define TCP_RST 0x04
 #define LIBBPF_PIN_BY_NAME 1
 
 #if __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
@@ -116,8 +119,16 @@ int flow_head(struct __sk_buff *skb)
     return MIRROR;
 #endif
   }
-  if (c->bytes[DIR] >= c->max_bytes || c->pkts[DIR] >= c->max_pkts)
+  if (c->bytes[DIR] >= c->max_bytes || c->pkts[DIR] >= c->max_pkts) {
+    __u8 flags = 0;
+    // Teardown still reaches the IDS, so it closes the flow instead of waiting for a timeout.
+    if (ip.protocol == IPPROTO_TCP &&
+        !bpf_skb_load_bytes_relative(skb, ip.ihl * 4 + TCP_FLAGS_OFF, &flags, 1,
+                                     BPF_HDR_START_NET) &&
+        (flags & (TCP_FIN | TCP_RST)))
+      return MIRROR;
     return SKIP;
+  }
   __sync_fetch_and_add(&c->bytes[DIR], skb->len);
   __sync_fetch_and_add(&c->pkts[DIR], segs);
   return MIRROR;
