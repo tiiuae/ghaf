@@ -73,6 +73,27 @@
       ];
     });
 
+    # nixpkgs suricata finds pkg-config and python3 by their unprefixed build names,
+    # gives cargo build scripts no build cc, and its eBPF objects lack target headers.
+    suricata = prev.suricata.overrideAttrs (oldAttrs: {
+      depsBuildBuild = (oldAttrs.depsBuildBuild or [ ]) ++ [ final.buildPackages.stdenv.cc ];
+      nativeBuildInputs = (oldAttrs.nativeBuildInputs or [ ]) ++ [ final.buildPackages.python3 ];
+      configureFlags = final.lib.remove "--enable-ebpf-build" (oldAttrs.configureFlags or [ ]);
+      preConfigure = (oldAttrs.preConfigure or "") + ''
+        export ac_cv_path_HAVE_PKG_CONFIG=$PKG_CONFIG
+        export ${final.rust.envVars.setEnv}
+      '';
+      postFixup = (oldAttrs.postFixup or "") + ''
+        patchShebangs --update --host $out/bin
+      '';
+    });
+
+    # writePython3's flake8 check is a writeDash script built with the target dash,
+    # so it cannot run on the build machine (microvm.nix's virtiofsd handler uses it).
+    writers = prev.writers // {
+      writePython3 = name: args: prev.writers.writePython3 name (args // { doCheck = false; });
+    };
+
     # keep-sorted end
   }
   // prev.lib.optionalAttrs (prev.stdenv.targetPlatform != prev.stdenv.hostPlatform) {
