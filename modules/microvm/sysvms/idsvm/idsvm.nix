@@ -25,6 +25,7 @@ in
 
   imports = [
     ./mitmproxy
+    ./traffic-analysis
   ];
 
   options.ghaf.virtualization.microvm.idsvm = {
@@ -96,6 +97,10 @@ in
     (lib.mkIf cfg.enable {
       assertions = [
         {
+          assertion = cfg.trafficAnalysis.enable -> cfg.passiveMonitor.enable;
+          message = "idsvm.trafficAnalysis needs idsvm.passiveMonitor, which feeds it the mirrored traffic.";
+        }
+        {
           assertion = cfg.evaluatedConfig != null;
           message = ''
             ghaf.virtualization.microvm.idsvm.evaluatedConfig must be set.
@@ -106,6 +111,11 @@ in
           '';
         }
       ];
+
+      warnings = lib.optional (cfg.trafficAnalysis.enable && cfg.passiveMonitor.snaplen != null) ''
+        idsvm.passiveMonitor.snaplen truncates mirrored packets to headers, so
+        trafficAnalysis cannot match rules that inspect the payload.
+      '';
 
       microvm.vms."${vmName}" = {
         autostart = true;

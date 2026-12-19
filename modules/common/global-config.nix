@@ -55,6 +55,10 @@
         netem = lib.mkDefault config.ghaf.virtualization.microvm.idsvm.passiveMonitor.netem;
         flowBytes = lib.mkDefault config.ghaf.virtualization.microvm.idsvm.passiveMonitor.flowBytes;
       };
+      idsvm.trafficAnalysis = {
+        enable = lib.mkDefault config.ghaf.virtualization.microvm.idsvm.trafficAnalysis.enable;
+        tool = lib.mkDefault config.ghaf.virtualization.microvm.idsvm.trafficAnalysis.tool;
+      };
 
       logging.listener.address = lib.mkIf (
         config.ghaf.global-config.logging.enable && config.ghaf.common.adminHost != null

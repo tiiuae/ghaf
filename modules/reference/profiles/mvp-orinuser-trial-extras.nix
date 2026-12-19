@@ -40,6 +40,7 @@ in
           # Base Orin profile leaves this off; only the extras/trial image
           # turns passive monitoring on.
           passiveMonitor.enable = lib.mkForce true;
+          trafficAnalysis.enable = true;
         };
       };
 

@@ -234,6 +234,14 @@ rec {
 
       # IDS VM specific settings
       idsvm.mitmproxy.enable = mkEnableOption "MITM proxy in IDS VM for traffic inspection";
+      idsvm.trafficAnalysis = {
+        enable = mkEnableOption "traffic analysis of the mirrored traffic in IDS VM";
+        tool = mkOption {
+          type = types.str;
+          default = "suricata";
+          description = "Traffic analysis tool run in IDS VM; validated by the IDS VM's own option.";
+        };
+      };
 
       # Platform information (populated from host config)
       platform = {

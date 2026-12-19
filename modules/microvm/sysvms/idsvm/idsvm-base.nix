@@ -36,6 +36,7 @@ in
     inputs.self.nixosModules.hardware-x86_64-guest-kernel
     inputs.self.nixosModules.profiles
     ./mitmproxy
+    ./traffic-analysis
   ];
 
   ghaf = {
@@ -63,6 +64,10 @@ in
 
     # MiTM proxy feature - from globalConfig
     virtualization.microvm.idsvm.mitmproxy.enable = globalConfig.idsvm.mitmproxy.enable or false;
+    virtualization.microvm.idsvm.trafficAnalysis = {
+      enable = globalConfig.idsvm.trafficAnalysis.enable or false;
+      tool = globalConfig.idsvm.trafficAnalysis.tool or "suricata";
+    };
 
     nix.enable = lib.mkDefault (globalConfig.nix.enable or false);
     development = {
@@ -143,7 +148,8 @@ in
     optimize.enable = true;
     # Sensible defaults - can be overridden via vmConfig
     vcpu = lib.mkDefault 1;
-    mem = lib.mkDefault 512;
+    # Suricata holds the Major and Critical rule sets in memory.
+    mem = lib.mkDefault (if globalConfig.idsvm.trafficAnalysis.enable or false then 2048 else 512);
 
     shares = [
       {
