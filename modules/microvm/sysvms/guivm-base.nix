@@ -354,7 +354,14 @@ in
     "systemd.log_target=console"
     "systemd.log_level=debug"
     "systemd.show_status=yes"
+    # Kernel-level maximum verbosity
+    "loglevel=8" # kernel printk: 8 = debug (0-7 normal, 8 = all KERN_DEBUG)
+    "ignore_loglevel" # print all kernel messages regardless of loglevel
+    "earlyprintk=serial,ttyS0,115200" # very early boot messages (before console init)
+    "debug" # enables extra kernel debug output
+    "systemd.log_color=0" # cleaner serial output
   ];
+
   services.journald.settings.Journal = {
     ForwardToConsole = true;
     TTYPath = "/dev/ttyS0";
