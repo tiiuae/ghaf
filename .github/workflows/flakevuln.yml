@@ -34,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Scan intel-laptop-debug
-        uses: tiiuae/flakevuln@98d752b7cde225023c378ef3a92bb9b628034ee0
+        uses: tiiuae/flakevuln@91b778c4c9a6f993d74035f2d0402c360ee0f377
         with:
           targets: |
             packages.x86_64-linux.intel-laptop-debug
