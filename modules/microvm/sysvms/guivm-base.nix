@@ -349,7 +349,17 @@ in
   };
 
   time.timeZone = lib.mkIf (!timezoneEnabled) (lib.mkDefault globalConfig.platform.timeZone);
-
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "systemd.log_target=console"
+    "systemd.log_level=debug"
+    "systemd.show_status=yes"
+  ];
+  services.journald.settings.Journal = {
+    ForwardToConsole = true;
+    TTYPath = "/dev/ttyS0";
+    MaxLevelConsole = "debug";
+  };
   environment = {
     systemPackages = [
       pkgs.ctrl-panel
