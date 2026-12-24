@@ -9,6 +9,82 @@
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.ghaf.services.fprint;
+  resumeState = "/run/ghaf-fprint-resume";
+  suspendGuard = "/run/ghaf-fprint-suspending";
+  publishState = phase: seconds: ''
+    echo "${phase} $((BASH_MONOSECONDS + ${toString seconds}))" |
+      ${lib.getExe' pkgs.coreutils "install"} -m 0644 /dev/stdin ${resumeState}.new &&
+      ${lib.getExe' pkgs.coreutils "mv"} -f ${resumeState}.new ${resumeState}
+  '';
+  waitForReader = pkgs.writeShellApplication {
+    name = "wait-for-resumed-fingerprint-reader";
+    runtimeInputs = with pkgs; [
+      coreutils
+      systemd
+      util-linux
+    ];
+    inheritPath = false;
+    text = ''
+      log() {
+        logger -t ghaf-fprint-resume -- "$*" || true
+      }
+
+      readerAvailable() {
+        timeout 1s busctl call net.reactivated.Fprint \
+          /net/reactivated/Fprint/Manager \
+          net.reactivated.Fprint.Manager GetDefaultDevice
+      }
+
+      phase=""
+      deadline=""
+
+      validState() {
+        [[ -r ${resumeState} ]] &&
+          read -r phase deadline < ${resumeState} &&
+          [[ $deadline =~ ^[0-9]+$ ]] &&
+          {
+            [[ $phase == sleeping ]] ||
+            {
+              [[ $phase == resumed ]] &&
+              (( BASH_MONOSECONDS < deadline ))
+            }
+          }
+      }
+
+      # Allow the suspend hook time to publish the state.
+      for ((i=0; i<10; i++)); do
+        if validState; then
+          break
+        fi
+
+        sleep 0.2
+      done
+
+      # Count active polls, not elapsed time, so suspension does not exhaust the budget.
+      sleepingPolls=0
+
+      while validState; do
+        if [[ $phase == sleeping ]]; then
+          ((sleepingPolls += 1))
+
+          if (( sleepingPolls >= 25 )); then
+            log "Sleeping state wait timed out"
+            exit 1
+          fi
+        elif [[ $phase == resumed ]]; then
+          if readerAvailable >/dev/null 2>&1; then
+            log "Reader available: retrying PAM authentication"
+            exit 0
+          fi
+        fi
+
+        sleep 0.2
+      done
+
+      log "PAM wait failed: phase=$phase deadline=$deadline now=$BASH_MONOSECONDS"
+      exit 1
+    '';
+  };
 in
 {
   _file = ./fprint.nix;
@@ -25,21 +101,50 @@ in
       pkgs.fingwit
     ];
 
-    ghaf.services.power-manager.suspend.extraSuspendCommands = ''
-      ${lib.getExe' pkgs.systemd "systemctl"} stop fprintd || true
-    '';
+    # Block D-Bus reactivation during suspend: a USB reset in fprintd
+    # can prevent the kernel freezer from completing.
+    systemd.services.fprintd.unitConfig.ConditionPathExists = "!${suspendGuard}";
 
-    systemd.services.fprintd-resume = {
-      wantedBy = [ "post-resume.target" ];
-      after = [ "systemd-logind.service" ];
-
-      serviceConfig = {
-        Type = "oneshot";
-        ExecStart = ''
-          ${pkgs.systemd}/bin/systemctl restart fprintd
-        '';
-      };
+    ghaf.services.power-manager.suspend = {
+      extraSuspendCommands = ''
+        ${lib.getExe' pkgs.coreutils "touch"} ${suspendGuard}
+        ${publishState "sleeping" 0}
+        ${lib.getExe' pkgs.systemd "systemctl"} stop fprintd.service || true
+      '';
+      extraResumeCommands = lib.mkBefore ''
+        ${lib.getExe' pkgs.coreutils "rm"} -f ${suspendGuard}
+        if [[ -f ${resumeState} ]]; then
+          ${publishState "resumed" 5}
+          ${lib.getExe' pkgs.systemd "systemctl"} start --no-block fprintd.service
+        fi
+      '';
     };
+
+    security.pam.services.cosmic-greeter.rules.auth =
+      let
+        fprintd = config.security.pam.services.cosmic-greeter.rules.auth.fprintd;
+      in
+      mkIf (config.ghaf.graphics.login-manager.enable or false) {
+        # A reader lost during verification can return in the same PAM transaction.
+        fprintd.control = lib.mkForce "[success=done new_authtok_reqd=done authinfo_unavail=ignore default=2]";
+        fprint_resume_wait = {
+          inherit (fprintd) enable;
+          order = fprintd.order + 1;
+          control = "[success=ignore default=1]";
+          modulePath = "${pkgs.linux-pam}/lib/security/pam_exec.so";
+          args = [
+            "quiet"
+            "quiet_log"
+            "type=auth"
+            (lib.getExe waitForReader)
+          ];
+        };
+        fprint_resume_retry = {
+          inherit (fprintd) enable modulePath args;
+          order = fprintd.order + 2;
+          control = "sufficient";
+        };
+      };
 
     ghaf = {
       systemd.withPolkit = true;
@@ -65,16 +170,16 @@ in
         extraConfig = ''
           // Allow user to verify fingerprints
           polkit.addRule(function(action, subject) {
-          if (action.id == "net.reactivated.fprint.device.verify" &&
-              subject.isInGroup ("users")) {
-            return polkit.Result.YES;
+            if (action.id == "net.reactivated.fprint.device.verify" &&
+                subject.isInGroup ("users")) {
+              return polkit.Result.YES;
             }
           });
           // Allow user to enroll fingerprints
           polkit.addRule(function(action, subject) {
-          if (action.id == "net.reactivated.fprint.device.enroll" &&
-              subject.isInGroup ("users")) {
-            return polkit.Result.YES;
+            if (action.id == "net.reactivated.fprint.device.enroll" &&
+                subject.isInGroup ("users")) {
+              return polkit.Result.YES;
             }
           });
         '';
