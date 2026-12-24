@@ -193,6 +193,7 @@ in
       };
 
       ghaf = {
+        xdgitems.ephemeralMedia = hostConfig.ephemeralMedia or { };
         # Common namespace - from hostConfig (for appHosts, systemHosts, etc.)
         common = hostConfig.common or { };
 

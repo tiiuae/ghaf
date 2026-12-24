@@ -269,7 +269,18 @@ in
               if xdgPathsAttempt.success then xdgPathsAttempt.value else [ ]
             ) vmsWithXdg
           );
-          xdgRules = map (xdgPath: "D ${xdgPath} 0700 ${loginUserUid} users -") xdgDirs;
+          media = config.ghaf.reference.appvms.ephemeralMedia or { };
+          xdgRules = map (
+            xdgPath:
+            let
+              age =
+                if (media.enable or false) && lib.hasPrefix "${media.stagingDirectory}/" xdgPath then
+                  "c:10m"
+                else
+                  "-";
+            in
+            "D ${xdgPath} 0700 ${loginUserUid} users ${age}"
+          ) xdgDirs;
         in
         [
           "d /persist/common 0755 root root -"
