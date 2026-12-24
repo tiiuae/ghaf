@@ -9,7 +9,9 @@
 let
   cfg = config.ghaf.boot-health;
   vmNames =
-    cfg.requiredVmNames ++ lib.optional (cfg.debugUnhealthyMicrovm != null) cfg.debugUnhealthyMicrovm;
+    cfg.requiredVmNames
+    ++ lib.optional (config.ghaf.virtualization.microvm.android.enable or false) "android-vm"
+    ++ lib.optional (cfg.debugUnhealthyMicrovm != null) cfg.debugUnhealthyMicrovm;
   vmServices = map (name: "microvm@${name}.service") vmNames;
   health = pkgs.writeShellApplication {
     name = "ghaf-boot-health";
@@ -185,7 +187,8 @@ in
       '';
       description = ''
         Core system and administration MicroVMs that must be active before a
-        trial generation is blessed. AppVMs are deliberately excluded.
+        trial generation is blessed. The embedded Android guest is checked
+        separately when enabled. Interactive AppVMs are excluded.
       '';
     };
     debugUnhealthyMicrovm = lib.mkOption {

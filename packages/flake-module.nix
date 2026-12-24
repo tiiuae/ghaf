@@ -18,11 +18,47 @@
     }:
     let
       inherit (pkgs) callPackage;
+      cuttlefish =
+        isX86:
+        callPackage ./cuttlefish {
+          inherit isX86;
+          inherit (inputs.givc.packages.${pkgs.stdenv.buildPlatform.system}) givc-agent;
+        };
+      androidSigner =
+        name: base:
+        pkgs.writeShellApplication {
+          inherit name;
+          runtimeInputs = with pkgs; [
+            android-tools
+            coreutils
+            cpio
+            diffutils
+            e2fsprogs
+            unzip
+            (erofs-utils.override { selinuxSupport = true; })
+            fakeroot
+            findutils
+            gawk
+            gnugrep
+            gnused
+            lz4
+            openssl
+            python3
+          ];
+          text = ''
+            exec fakeroot -- bash ${./cuttlefish/release}/sign.sh ${base} "$@"
+          '';
+        };
     in
     {
       #use the pkgs-by-name-for-flake-parts to get the packages
       # exposed to downstream projects
       pkgsDirectory = ./pkgs-by-name;
+
+      packages.cuttlefish-arm64 = cuttlefish false;
+      packages.cuttlefish-x86_64 = cuttlefish true;
+      packages.ghaf-android-sign = androidSigner "ghaf-android-sign" (cuttlefish false);
+      packages.ghaf-android-sign-x86_64 = androidSigner "ghaf-android-sign-x86_64" (cuttlefish true);
 
       packages.logseald = inputs.logseald.lib.mkPackage { inherit pkgs; };
 

@@ -1,0 +1,248 @@
+---
+title: "Android Guests"
+description: Build, test, sign and update an Android Cuttlefish guest on Ghaf.
+---
+{/*
+SPDX-FileCopyrightText: 2026 TII (SSRC) and the Ghaf contributors
+SPDX-License-Identifier: CC-BY-SA-4.0
+*/}
+
+Ghaf can run one Android Open Source Project (AOSP) Cuttlefish guest as
+`android-vm`. The host runs crosvm directly with KVM. Android is disabled by
+default. Start with the disposable boot test before changing a host image.
+
+:::caution[Development use]
+Both modes use a userdebug-derived Android image, Android platform and APK
+test keys, and crosvm with `--disable-sandbox`. Signed builds use a separate
+Android Verified Boot (AVB) key and remove ADB. These builds still require
+production hardening. The guest has no virtual network card or NetVM route.
+:::
+
+## Choose a Target
+
+Run build commands from the Ghaf checkout on an x86_64 Linux builder.
+The first build needs access to Android CI or cached artifacts. The guest
+and host tools use the same pinned build in `packages/cuttlefish/default.nix`.
+
+| Hardware | Debug host configuration | Runner package | Expected Android ABI |
+| --- | --- | --- | --- |
+| Jetson Orin AGX (AGX32) | `nvidia-jetson-orin-agx-debug-from-x86_64` | `cuttlefish-arm64` | `arm64-v8a` |
+| Jetson Orin NX | `nvidia-jetson-orin-nx-debug-from-x86_64` | `cuttlefish-arm64` | `arm64-v8a` |
+| x86_64 | `intel-laptop-debug` | `cuttlefish-x86_64` | `x86_64` |
+
+## Run a Disposable Boot Test
+
+1. Build the runner for the **target** architecture. The example uses Orin.
+
+   ```bash
+   nix build .#cuttlefish-arm64 -o android-runner
+   tar -C android-runner -czf android-runner.tar.gz .
+   ```
+
+2. Copy the archive to a writable directory on the [Ghaf host](/ghaf/dev/ref/ssh).
+   Use a filesystem with room for expanded images. The test needs access to
+   `/dev/kvm` and permission to create user, mount, network and PID namespaces.
+   Run the following commands there.
+
+   ```bash
+   mkdir runner
+   tar -C runner -xzf android-runner.tar.gz
+   ./runner/bin/ghaf-android-boot-test
+   ```
+
+3. Check for the expected ABI, `Enforcing`, `sys.boot_completed=1` and
+   `Status: ok` from Settings. Require exit status zero after shutdown.
+   The test uses a temporary directory under the current directory and
+   removes it on exit. It bypasses Ghaf service registration and persistent
+   guest storage.
+
+## Include Android in a Host Image
+
+Add this module to the host configuration when [extending a target](/ghaf/dev/guides/extending-targets).
+The example shows the default memory in MiB and the default CPU count.
+
+```nix
+{
+  ghaf.virtualization.microvm.android = {
+    enable = true;
+    mem = 4096;
+    vcpu = 4;
+  };
+}
+```
+
+For a one-off AGX debug build, extend the configuration directly in the
+checkout. Substitute the host configuration from the table for other targets.
+
+```bash
+nix build --impure --out-link android-agx --expr '
+  let
+    ghaf = builtins.getFlake (toString ./.);
+    base = ghaf.nixosConfigurations.nvidia-jetson-orin-agx-debug-from-x86_64;
+    host = base.extendModules {
+      modules = [ { ghaf.virtualization.microvm.android.enable = true; } ];
+    };
+  in host.config.system.build.ghafImage
+'
+```
+
+Deploy the resulting host image using the target's normal installation
+procedure. The stock debug target alone leaves Android disabled.
+
+## Check the Managed Guest
+
+On the Ghaf host, inspect the service and the runner selected for this boot.
+
+```bash
+systemctl status microvm@android-vm.service
+journalctl -b -u install-microvm-android-vm.service -u microvm@android-vm.service
+readlink -f /var/lib/microvms/android-vm/booted
+```
+
+With GIVC and mutual TLS enabled, the host waits for the Android agent to
+check SELinux enforcement and query ActivityManager. The host then registers
+the agent with AdminVM.
+The host supplies the guest credentials on a read-only fourth virtio disk.
+The agent accepts the host and AdminVM identities on the management path
+through host VSOCK port `56521`.
+
+To test the agent directly from the host, run the following command.
+An active response confirms the guest health check. If this succeeds but
+registration fails, check the service journal for AdminVM connection errors.
+
+```bash
+sudo /var/lib/microvms/android-vm/booted/bin/ghaf-android-ctl /etc/givc status
+```
+
+On a debug host with GUI-VM, open **Android** from the desktop to use
+scrcpy. Its private ADB server connects through host VSOCK port `56520`.
+Only GUI-VM can use this relay. Signed guests have no ADB relay or desktop
+launcher.
+
+Look up the AdminVM address on the builder using the deployed configuration.
+
+```bash
+nix eval --raw .#nixosConfigurations.nvidia-jetson-orin-agx-debug-from-x86_64.config.ghaf.networking.hosts.admin-vm.ipv4
+```
+
+In Bash on GUI-VM with `givc-cli` installed, set `ADMIN_ADDR` to the result
+and test the full path through AdminVM.
+
+```bash
+givc=(givc-cli --name admin-vm --addr "${ADMIN_ADDR:?}" --port 9001
+  --cacert /run/givc/ca-cert.pem --cert /run/givc/cert.pem --key /run/givc/key.pem)
+"${givc[@]}" get-status android-vm givc-android-vm.service
+"${givc[@]}" start app --vm android-vm settings
+"${givc[@]}" start app --vm android-vm gallery
+```
+
+Expect an active agent and a registry ID for each launch. Use the returned
+ID in place of `givc-android-vm.service` to query an application. The agent
+allows only Settings and Gallery and rejects extra arguments.
+
+## Build a Signed Guest
+
+Non-debug hosts and secure A/B targets require signed images and GIVC with
+mutual TLS. Supplying either release option also selects signed mode on a
+debug host. Always supply both options.
+
+1. On the matching target, use the extracted debug runner to prepare the
+   disk layout. This step exits after assembly.
+
+   ```bash
+   ./runner/bin/ghaf-android-prepare > prepared.tar
+   ```
+
+2. Transfer `prepared.tar` to the signing workstation. Use the same Ghaf
+   revision as the runner. Keep the private RSA-4096 PEM key outside the
+   checkout and Nix store. Set `ANDROID_KEY` to its absolute path.
+   Use a fresh output directory. Set `signer` to `ghaf-android-sign-x86_64`
+   for an x86_64 guest.
+
+   ```bash
+   mkdir prepared
+   tar -C prepared -xf prepared.tar
+   signer=ghaf-android-sign
+   nix build ".#$signer" -o android-signer
+   "./android-signer/bin/$signer" "${ANDROID_KEY:?}" prepared signed
+   ```
+
+3. Make the signed directory and a separately trusted public PEM available
+   to the host module through `specialArgs` as `signedAndroid` and
+   `androidPublicKey`.
+   Only the public key belongs in the build.
+
+   ```nix
+   { signedAndroid, androidPublicKey, ... }:
+   {
+     ghaf.virtualization.microvm.android = {
+       enable = true;
+       releaseImage = signedAndroid;
+       releasePublicKey = androidPublicKey;
+     };
+   }
+   ```
+
+The build checks the signed manifest, AVB chain, Android ABI and debug
+settings. The runner verifies the manifest and file hashes at every start.
+On a signed host, run the same check without starting a second VM.
+
+```bash
+sudo /var/lib/microvms/android-vm/current/bin/microvm-run --verify
+```
+
+## Preserve Data Across Updates
+
+The host keeps private disks, encryption metadata and software KeyMint
+state together under `/persist/storagevm/img/android-vm`. Preserve the entire
+directory with the guest stopped. A debug image or management-mode change
+can invalidate its overlay. Use separate fresh state for a signed installation.
+
+By default, each signed release starts a new userdata compatibility group.
+Use `--compatible-with` only after testing that both images can use the same
+userdata and KeyMint state in both directions. Pass the previous **signed
+image directory** and a newly prepared layout. Use the same `signer`
+variable as above.
+
+```bash
+"./android-signer/bin/$signer" "${ANDROID_KEY:?}" prepared-next signed-next \
+  --compatible-with signed
+```
+
+The signer verifies the previous release with the same key, compares both
+composite disk layouts and signs the inherited identity in `userdata.id`.
+These checks cannot establish whether an Android data migration is reversible.
+If the identity differs from the stored `.release` marker, startup stops
+before mounting private data. Do not edit the marker to force a boot.
+
+On [secure A/B systems](/ghaf/dev/architecture/ab-update), each Ghaf
+generation carries its own runner. Boot health checks Android before
+accepting the trial. Test an upgrade and fallback with disposable data.
+Check a saved application change and GIVC status on both boots. Follow
+the [Orin](/ghaf/dev/guides/orin-secure-ab-testing) or
+[x86](/ghaf/dev/guides/x86-secure-ab-testing) procedure for actual slot testing.
+
+## Develop and Test Changes
+
+| Change | Entry point |
+| --- | --- |
+| Host options, service ordering and GUI access | `modules/microvm/android.nix` |
+| AOSP pins, host tools and guest image assembly | `packages/cuttlefish/default.nix` and `packages/cuttlefish/givc/image.sh` |
+| Disk attachments, console order and VSOCK relays | `packages/cuttlefish/guest.sh` and `packages/cuttlefish/backend.c` |
+| Application allowlist, health and SELinux policy | `packages/cuttlefish/givc/` |
+| Signing, verification and userdata compatibility | `packages/cuttlefish/release/` |
+| A/B acceptance | `modules/partitioning/boot-health.nix` |
+
+Android supplies an external runner through `microvm.vms.android-vm`.
+The host power manager powers Android off for suspend. Android has no
+guest NixOS configuration. Use `lib.ghaf.vm.nixosVms` when
+iterating over guests that require NixOS options.
+
+Run the build checks on x86_64, then repeat the disposable boot test on
+each affected architecture. The checks build both runners, inspect their
+ELF architectures and exercise service wiring and signed-state compatibility.
+
+```bash
+nix build --no-link .#checks.x86_64-linux.android-guest \
+  .#checks.x86_64-linux.crosvm-shutdown
+```

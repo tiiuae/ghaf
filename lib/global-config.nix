@@ -877,6 +877,8 @@ rec {
       }
       // extraConfig;
 
+    nixosVms = lib.filterAttrs (_: entry: (entry.evaluatedConfig.external or null) == null);
+
     # Get the inner NixOS config from a microvm.vms entry
     #
     # microvm.nix supports two ways to define VMs:
@@ -897,7 +899,10 @@ rec {
     # Returns: Inner NixOS config, or null if not available
     getConfig =
       vmEntry:
-      if vmEntry.evaluatedConfig != null then
+      # External runners provide microvm.nix host metadata without a guest NixOS system.
+      if (vmEntry.evaluatedConfig.external or null) != null then
+        null
+      else if vmEntry.evaluatedConfig != null then
         vmEntry.evaluatedConfig.config
       else if vmEntry.config != null then
         vmEntry.config.config
