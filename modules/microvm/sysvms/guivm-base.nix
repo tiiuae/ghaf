@@ -78,7 +78,32 @@ let
       }";
     }
   ) virtualApps;
-
+  monitorScript = pkgs.writeShellScript "gui-vm-shutdown-debug" ''
+    trap 'exit 0' TERM INT
+    while true; do
+      #echo "========== $(date -Ins) =========="
+      #${pkgs.systemd}/bin/systemctl list-jobs --all --no-pager
+      #${pkgs.systemd}/bin/systemctl list-units --all --state=deactivating --no-pager
+      sleep 10
+    done
+  '';
+  monitorScript_stop = pkgs.writeShellScript "gui-vm-shutdown-debug-stop" ''
+    systemd-analyze log-level debug
+    trap 'exit 0' TERM INT
+    while true; do
+      echo "========== $(date -Ins) =========="
+      ${pkgs.systemd}/bin/systemctl list-jobs --all --no-pager
+      ${pkgs.systemd}/bin/systemctl list-units --all --state=deactivating --no-pager
+      echo "--- SESSION 11 CGROUP ---"
+      systemd-cgls /user.slice/user-1000.slice/session-11.scope
+      systemctl show session-11.scope \
+        -p ControlGroup \
+        -p MainPID \
+        -p TimeoutStopUSec \
+        -p Result
+      sleep 1
+    done
+  '';
 in
 {
   _file = ./guivm-base.nix;
@@ -166,7 +191,7 @@ in
       withPolkit = true;
       withResolved = true;
       withTimesyncd = true;
-      withDebug = globalConfig.debug.enable or false;
+      withDebug = true;
       withHardenedConfigs = true;
     };
 
@@ -362,7 +387,39 @@ in
     "systemd.log_color=0" # cleaner serial output
   ];
 
+  systemd.services.gui-vm-shutdown-debug = {
+    description = "Monitor GUI-VM systemd shutdown jobs";
+    enable = true;
+
+    unitConfig = {
+      DefaultDependencies = false;
+      Before = [ "shutdown.target" ];
+      Conflicts = [ "shutdown.target" ];
+    };
+    wantedBy = [ "multi-user.target" ];
+
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = monitorScript;
+      Restart = "always";
+      KillMode = "process";
+      # TimeoutStopSec = "5s";
+      StandardOutput = "journal+console";
+      StandardError = "journal+console";
+
+      RemainAfterExit = true;
+      ExecStop = monitorScript_stop;
+      TimeoutStopSec = "30s";
+
+      # Override whatever module injected User=testuser / Group=tty
+      User = lib.mkForce "root";
+      Group = lib.mkForce "root";
+    };
+  };
+
   services.journald.settings.Journal = {
+    Storage = "persistent";
+    # SystemMaxUse = "1G";
     ForwardToConsole = true;
     TTYPath = "/dev/ttyS0";
     MaxLevelConsole = "debug";
