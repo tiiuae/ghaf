@@ -479,15 +479,17 @@ let
     text = ''
       # Determine the action to take based on systemd jobs
       if systemctl list-jobs | grep -q 'reboot.target.*start'; then
-        echo "Reboot action: >>>>Deleted<<<< Relaying reboot to the host"
+        # echo "Reboot action: >>>>Deleted<<<< Relaying reboot to the host"
+        echo "Reboot action: Relaying reboot to the host"
         echo systemd-analyze log-level debug
         systemd-analyze log-level debug
-        # ${getExe guest-power-actions} reboot
+        ${getExe guest-power-actions} reboot
       elif systemctl list-jobs | grep -q 'poweroff.target.*start'; then
-        echo "Poweroff action: >>>>Deleted<<<< Relaying poweroff to the host"
+        # echo "Poweroff action: >>>>Deleted<<<< Relaying poweroff to the host"
+        echo "Poweroff action: Relaying poweroff to the host"
         echo systemd-analyze log-level debug
         systemd-analyze log-level debug
-        # ${getExe guest-power-actions} poweroff
+        ${getExe guest-power-actions} poweroff
       else
         # Ignore any other case
         exit 0

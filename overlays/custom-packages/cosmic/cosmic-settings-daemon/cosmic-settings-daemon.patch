@@ -1,0 +1,28 @@
+diff --git a/src/main.rs b/src/main.rs
+index 6eaa4ce..33b7fd3 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -470,10 +470,21 @@ async fn main() -> ExitCode {
+             };
+ 
+             tokio::select! {
+-                _ = sigint.recv() => {}
++                biased;
+                 _ = sigterm.recv() => {}
++                _ = sigint.recv() => {}
+                 _ = sighup.recv() => {
+-                    restart_signal.store(true, Ordering::Relaxed);
++                    // A logout hangs up the session's terminal, which sends SIGHUP,
++                    // followed by SIGTERM. Restart only if neither SIGTERM nor SIGINT
++                    // arrives within one second.
++                    tokio::select! {
++                        biased;
++                        _ = sigterm.recv() => {}
++                        _ = sigint.recv() => {}
++                        _ = tokio::time::sleep(Duration::from_secs(1)) => {
++                            restart_signal.store(true, Ordering::Relaxed);
++                        }
++                    }
+                 }
+             }
+         }

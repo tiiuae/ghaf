@@ -84,23 +84,26 @@ let
       #echo "========== $(date -Ins) =========="
       #${pkgs.systemd}/bin/systemctl list-jobs --all --no-pager
       #${pkgs.systemd}/bin/systemctl list-units --all --state=deactivating --no-pager
-      sleep 10
+      sleep 100
     done
   '';
+
   monitorScript_stop = pkgs.writeShellScript "gui-vm-shutdown-debug-stop" ''
-    systemd-analyze log-level debug
-    trap 'exit 0' TERM INT
     while true; do
       echo "========== $(date -Ins) =========="
-      ${pkgs.systemd}/bin/systemctl list-jobs --all --no-pager
-      ${pkgs.systemd}/bin/systemctl list-units --all --state=deactivating --no-pager
-      echo "--- SESSION 11 CGROUP ---"
-      systemd-cgls /user.slice/user-1000.slice/session-11.scope
-      systemctl show session-11.scope \
-        -p ControlGroup \
-        -p MainPID \
-        -p TimeoutStopUSec \
-        -p Result
+
+      echo "--- SESSION SCOPES ---"
+      ${pkgs.systemd}/bin/systemctl list-units \
+        --type=scope --all --no-pager
+
+      echo "--- SESSION 11 PROCESSES ---"
+      ${pkgs.systemd}/bin/systemd-cgls \
+        /user.slice/user-1000.slice/session-11.scope
+
+      echo "--- PROCESS STATES ---"
+      ${pkgs.procps}/bin/ps \
+        -eo pid,ppid,stat,wchan:32,comm,args
+
       sleep 1
     done
   '';
@@ -387,43 +390,43 @@ in
     "systemd.log_color=0" # cleaner serial output
   ];
 
+  systemd.services."user@".serviceConfig.TimeoutStopSec = "5s";
   systemd.services.gui-vm-shutdown-debug = {
     description = "Monitor GUI-VM systemd shutdown jobs";
-    enable = true;
 
     unitConfig = {
       DefaultDependencies = false;
       Before = [ "shutdown.target" ];
       Conflicts = [ "shutdown.target" ];
     };
+
     wantedBy = [ "multi-user.target" ];
 
     serviceConfig = {
       Type = "simple";
       ExecStart = monitorScript;
-      Restart = "always";
-      KillMode = "process";
-      # TimeoutStopSec = "5s";
+
+      KillMode = "control-group";
+      TimeoutStopSec = "25s";
+
       StandardOutput = "journal+console";
       StandardError = "journal+console";
 
-      RemainAfterExit = true;
-      ExecStop = monitorScript_stop;
-      TimeoutStopSec = "30s";
+      User = "root";
+      Group = "root";
 
-      # Override whatever module injected User=testuser / Group=tty
-      User = lib.mkForce "root";
-      Group = lib.mkForce "root";
+      ExecStop = monitorScript_stop;
+    };
+  };
+  services = {
+    journald.settings.Journal = {
+      Storage = "persistent";
+      ForwardToConsole = true;
+      TTYPath = "/dev/ttyS0";
+      MaxLevelConsole = "debug";
     };
   };
 
-  services.journald.settings.Journal = {
-    Storage = "persistent";
-    # SystemMaxUse = "1G";
-    ForwardToConsole = true;
-    TTYPath = "/dev/ttyS0";
-    MaxLevelConsole = "debug";
-  };
   environment = {
     systemPackages = [
       pkgs.ctrl-panel
