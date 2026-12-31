@@ -1,25 +1,80 @@
 diff --git a/src/main.rs b/src/main.rs
-index 6eaa4ce..33b7fd3 100644
+index 6eaa4ce..f69d506 100644
 --- a/src/main.rs
 +++ b/src/main.rs
-@@ -470,10 +470,21 @@ async fn main() -> ExitCode {
+@@ -451,6 +451,33 @@ pub enum Change {
+     Ping(String, u64),
+ }
+ 
++use std::io::Write;
++
++fn log_signal_tty(message: &str) {
++    let line = format!("cosmic-settings-daemon: {message}\n");
++
++    if let Ok(mut tty) = std::fs::OpenOptions::new()
++        .write(true)
++        .open("/dev/ttyS0")
++    {
++        let _ = tty.write_all(line.as_bytes());
++    }
++}
++
++use std::os::unix::net::UnixDatagram;
++
++fn log_signal(message: &str) {
++    let Ok(socket) = UnixDatagram::unbound() else {
++        return;
++    };
++
++    let msg = format!("<5>cosmic-settings-daemon: {message}");
++
++    if let Err(e) = socket.send_to(msg.as_bytes(), "/dev/log") {
++        eprintln!("Failed to write to system journal: {e}");
++    }
++}
++
+ #[tokio::main(flavor = "current_thread")]
+ async fn main() -> ExitCode {
+     let restart_signal = Arc::new(AtomicBool::new(false));
+@@ -470,10 +497,41 @@ async fn main() -> ExitCode {
              };
  
              tokio::select! {
 -                _ = sigint.recv() => {}
+-                _ = sigterm.recv() => {}
 +                biased;
-                 _ = sigterm.recv() => {}
-+                _ = sigint.recv() => {}
++
++                _ = sigterm.recv() => {
++                    eprintln!("cosmic-settings-daemon: received SIGTERM");
++                    log_signal("cosmic-settings-daemon: received SIGTERM");
++                }
++                
++                _ = sigint.recv() => {
++                    eprintln!("cosmic-settings-daemon: received SIGINT");
++                    log_signal("cosmic-settings-daemon: received SIGINT");
++                }
++
                  _ = sighup.recv() => {
 -                    restart_signal.store(true, Ordering::Relaxed);
-+                    // A logout hangs up the session's terminal, which sends SIGHUP,
-+                    // followed by SIGTERM. Restart only if neither SIGTERM nor SIGINT
-+                    // arrives within one second.
++                    eprintln!("cosmic-settings-daemon: received SIGHUP");
++                    log_signal("cosmic-settings-daemon: received SIGHUP");
++
 +                    tokio::select! {
 +                        biased;
-+                        _ = sigterm.recv() => {}
-+                        _ = sigint.recv() => {}
++
++                        _ = sigterm.recv() => {
++                            eprintln!("cosmic-settings-daemon: received SIGTERM after SIGHUP");
++                            log_signal("cosmic-settings-daemon: received SIGTERM after SIGHUP");
++                        }
++
++                        _ = sigint.recv() => {
++                            eprintln!("cosmic-settings-daemon: received SIGINT after SIGHUP");
++                            log_signal("cosmic-settings-daemon: received SIGINT after SIGHUP");
++                        }
++
 +                        _ = tokio::time::sleep(Duration::from_secs(1)) => {
++                            eprintln!("cosmic-settings-daemon: SIGHUP grace period expired, requesting restart");
++                            log_signal("cosmic-settings-daemon: SIGHUP grace period expired, requesting restart");  
 +                            restart_signal.store(true, Ordering::Relaxed);
 +                        }
 +                    }
