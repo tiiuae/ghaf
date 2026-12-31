@@ -63,19 +63,21 @@ in
         ExecStart = lib.mkForce "${pkgs.coreutils}/bin/true";
         RemainAfterExit = true;
         TimeoutSec = lib.mkForce 20;
-        ExecStop = pkgs.writeShellScript "relay-orin-power-action" ''
-          [ ! -d /run/ghaf-crosvm-poweroff ] || exit 0
-          jobs=$(${pkgs.systemd}/bin/systemctl list-jobs --no-legend)
-          action=
-          case "$jobs" in
-            *reboot.target*start*) action=reboot ;;
-            *poweroff.target*start*) action=poweroff ;;
-            *) exit 0 ;;
-          esac
-          ${pkgs.coreutils}/bin/timeout 15 ${pkgs.givc-cli}/bin/givc-cli ${
-            lib.replaceStrings [ "/run" ] [ "/etc" ] config.ghaf.givc.cliArgs
-          } "$action"
-        '';
+        ExecStop = lib.mkForce (
+          pkgs.writeShellScript "relay-orin-power-action" ''
+            [ ! -d /run/ghaf-crosvm-poweroff ] || exit 0
+            jobs=$(${pkgs.systemd}/bin/systemctl list-jobs --no-legend)
+            action=
+            case "$jobs" in
+              *reboot.target*start*) action=reboot ;;
+              *poweroff.target*start*) action=poweroff ;;
+              *) exit 0 ;;
+            esac
+            ${pkgs.coreutils}/bin/timeout 15 ${pkgs.givc-cli}/bin/givc-cli ${
+              lib.replaceStrings [ "/run" ] [ "/etc" ] config.ghaf.givc.cliArgs
+            } "$action"
+          ''
+        );
       };
     };
     # systemd removes this marker if the host-requested shutdown service fails.
