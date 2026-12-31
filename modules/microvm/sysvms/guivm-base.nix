@@ -78,7 +78,35 @@ let
       }";
     }
   ) virtualApps;
+  monitorScript = pkgs.writeShellScript "gui-vm-shutdown-debug" ''
+    trap 'exit 0' TERM INT
+    while true; do
+      #echo "========== $(date -Ins) =========="
+      #${pkgs.systemd}/bin/systemctl list-jobs --all --no-pager
+      #${pkgs.systemd}/bin/systemctl list-units --all --state=deactivating --no-pager
+      sleep 100
+    done
+  '';
 
+  monitorScript_stop = pkgs.writeShellScript "gui-vm-shutdown-debug-stop" ''
+    while true; do
+      echo "========== $(date -Ins) =========="
+
+      echo "--- SESSION SCOPES ---"
+      ${pkgs.systemd}/bin/systemctl list-units \
+        --type=scope --all --no-pager
+
+      echo "--- SESSION 11 PROCESSES ---"
+      ${pkgs.systemd}/bin/systemd-cgls \
+        /user.slice/user-1000.slice/session-11.scope
+
+      echo "--- PROCESS STATES ---"
+      ${pkgs.procps}/bin/ps \
+        -eo pid,ppid,stat,wchan:32,comm,args
+
+      sleep 1
+    done
+  '';
 in
 {
   _file = ./guivm-base.nix;
@@ -166,7 +194,7 @@ in
       withPolkit = true;
       withResolved = true;
       withTimesyncd = true;
-      withDebug = globalConfig.debug.enable or false;
+      withDebug = true;
       withHardenedConfigs = true;
     };
 
@@ -349,6 +377,55 @@ in
   };
 
   time.timeZone = lib.mkIf (!timezoneEnabled) (lib.mkDefault globalConfig.platform.timeZone);
+  boot.kernelParams = [
+    "console=ttyS0,115200"
+    "systemd.log_target=console"
+    "systemd.log_level=debug"
+    "systemd.show_status=yes"
+    # Kernel-level maximum verbosity
+    "loglevel=8" # kernel printk: 8 = debug (0-7 normal, 8 = all KERN_DEBUG)
+    "ignore_loglevel" # print all kernel messages regardless of loglevel
+    "earlyprintk=serial,ttyS0,115200" # very early boot messages (before console init)
+    "debug" # enables extra kernel debug output
+    "systemd.log_color=0" # cleaner serial output
+  ];
+
+  systemd.services."user@".serviceConfig.TimeoutStopSec = "5s";
+  systemd.services.gui-vm-shutdown-debug = {
+    description = "Monitor GUI-VM systemd shutdown jobs";
+
+    unitConfig = {
+      DefaultDependencies = false;
+      Before = [ "shutdown.target" ];
+      Conflicts = [ "shutdown.target" ];
+    };
+
+    wantedBy = [ "multi-user.target" ];
+
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = monitorScript;
+
+      KillMode = "control-group";
+      TimeoutStopSec = "25s";
+
+      StandardOutput = "journal+console";
+      StandardError = "journal+console";
+
+      User = "root";
+      Group = "root";
+
+      ExecStop = monitorScript_stop;
+    };
+  };
+  services = {
+    journald.settings.Journal = {
+      Storage = "persistent";
+      ForwardToConsole = true;
+      TTYPath = "/dev/ttyS0";
+      MaxLevelConsole = "debug";
+    };
+  };
 
   environment = {
     systemPackages = [

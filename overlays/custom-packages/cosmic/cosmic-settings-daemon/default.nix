@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 { prev }:
 (prev.cosmic-settings-daemon.overrideAttrs (oldAttrs: {
+  patches = (oldAttrs.patches or [ ]) ++ [
+    ./cosmic-settings-daemon.patch
+  ];
   # `paplay` rather than `pw-play`, which does not work in gui-vm
   postPatch = oldAttrs.postPatch or "" + ''
     substituteInPlace src/pipewire.rs \

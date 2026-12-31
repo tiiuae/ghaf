@@ -480,9 +480,11 @@ let
       # Determine the action to take based on systemd jobs
       if systemctl list-jobs | grep -q 'reboot.target.*start'; then
         echo "Reboot action: Relaying reboot to the host"
+        systemd-analyze log-level debug
         ${getExe guest-power-actions} reboot
       elif systemctl list-jobs | grep -q 'poweroff.target.*start'; then
         echo "Poweroff action: Relaying poweroff to the host"
+        systemd-analyze log-level debug
         ${getExe guest-power-actions} poweroff
       else
         # Ignore any other case
@@ -1108,20 +1110,22 @@ in
             # Intercept reboot or poweroff actions and relay it to the host
             gui-shutdown-interceptor = {
               description = "Ghaf GUI Shutdown Interceptor";
-              wantedBy = [
-                "shutdown.target"
-              ];
-              before = [
-                "shutdown.target"
-              ];
-              unitConfig.DefaultDependencies = false;
+
+              wantedBy = [ "multi-user.target" ];
+
+              # Start after GIVC, stop before GIVC.
+              after = [ "givc-gui-vm.service" ];
+
               serviceConfig = {
                 Type = "oneshot";
-                ExecStart = "${getExe guest-shutdown-interceptor}";
-                TimeoutSec = 5;
+                RemainAfterExit = true;
+
+                ExecStart = "${pkgs.coreutils}/bin/true";
+                ExecStop = "${getExe guest-shutdown-interceptor}";
+
+                TimeoutStopSec = 5;
               };
             };
-
             resume-actions = {
               description = "Resume Actions";
               # QEMU stops sleep.target on wake, which runs ExecStop below.
